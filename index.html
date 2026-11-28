@@ -84,6 +84,15 @@ table.lg-t{min-width:640px;font-size:.9rem;border-collapse:collapse;width:100%}
 .lg-t td.lg-zona i.lg-info{cursor:pointer;transition:transform .12s}
 .lg-t td.lg-zona i.lg-info:hover,.lg-t td.lg-zona i.lg-info:focus-visible{transform:scale(1.35);color:var(--blue);border-color:var(--blue);outline:none}
 .lgm-rank{overflow-y:auto;padding:6px 14px 14px}
+/* Ventanas de La Liga (puntos del partido y ranking del equipo): la cabecera queda fija y la lista hace scroll */
+#lgm-cuerpo{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden}
+#lgm-cuerpo>.lgm-head,#lgm-cuerpo>.lgm-tit{flex:0 0 auto}
+#lgm-cuerpo>.lgm-cols,#lgm-cuerpo>.lgm-rank{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#1e5bb8 transparent}
+#lgm-cuerpo>.lgm-cols::-webkit-scrollbar,#lgm-cuerpo>.lgm-rank::-webkit-scrollbar{width:8px}
+#lgm-cuerpo>.lgm-cols::-webkit-scrollbar-thumb,#lgm-cuerpo>.lgm-rank::-webkit-scrollbar-thumb{background:#1e5bb8;border-radius:4px}
+#lgm-cuerpo>.lgm-cols::-webkit-scrollbar-track,#lgm-cuerpo>.lgm-rank::-webkit-scrollbar-track{background:transparent}
+.lgm-box{max-height:min(92vh,92dvh)}
+.lgm-cols{align-items:start}
 .lgm-rank .lgm-j{gap:10px}
 .lgm-pos{flex:0 0 26px;font-weight:800;color:var(--mut);text-align:right}
 .lgm-nom{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
@@ -748,11 +757,19 @@ function ligaEscudo(k) {
 }
 function ligaGoles(pts) { return Math.floor((+pts || 0) / (ligaDb.ptsPorGol || 100)); }
 function ligaTextoResta() {
-  const resta = ligaDb.fin - Date.now();
   if (ligaDb.terminada) return "🏆 La Liga ha terminado";
+  // Reloj por tiempo de juego: el bot publica lo que queda (restanteMs). Solo corre en partidos 2v2 o más.
+  if (ligaDb.restanteMs != null) {
+    const r = +ligaDb.restanteMs || 0;
+    if (r <= 0) return "⏳ Tiempo agotado: la jornada se cierra al acabar el partido en juego";
+    const min = Math.ceil(r / 60000), h = Math.floor(min / 60), m = min % 60;
+    return `⏳ Quedan ${h ? h + "h " : ""}${m}m de juego en esta jornada ${ligaDb.relojEnMarcha ? "· ▶️ corriendo" : "· ⏸️ parado"} (solo corre en partidos 2v2 o más)`;
+  }
+  // liga.json antiguo (fin por fecha)
+  const resta = ligaDb.fin - Date.now();
   if (resta <= 0) return "⏳ Cerrando la jornada…";
   const s = Math.floor(resta / 1000), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
-  return `⏳ La jornada termina en ${d}d ${h}h ${m}m (domingo 23:59)`;
+  return `⏳ La jornada termina en ${d}d ${h}h ${m}m`;
 }
 function pintarLiga() {
   const cont = $("liga-view"); cont.textContent = "";
