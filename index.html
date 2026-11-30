@@ -191,6 +191,7 @@ td.name:hover .nm{text-decoration:underline}
 .pl.mvp{background:rgba(240,180,41,.18)}
 .pl.out{opacity:.55}
 .pl .pn{font-weight:700;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .pn .lg-esc{width:18px;height:18px;font-size:.45rem;margin-left:6px;vertical-align:-4px}
 .pl .pp{font-weight:800;font-size:.85rem;color:var(--gold);text-align:right}
 /* Color de los puntos por partido: <0 rojo · 0–4,9 amarillo · 5–9,9 verde · ≥10 azul (igual que la ventana de puntos) */
 .pl .pp.ro{color:#dc2626}
@@ -224,7 +225,12 @@ td.name:hover .nm{text-decoration:underline}
 .fifa-left .card-avatar{background:var(--c-av);border-color:var(--c-av-borde);width:46px;height:46px}
 .fifa-rombo{flex:1;display:flex;align-items:center;justify-content:center;min-width:0}
 .fifa-rombo svg{width:100%;height:auto;max-height:230px}
-.fifa-bottom{margin-top:6px}
+.fifa-bottom{margin-top:6px;position:relative}
+/* Escudo del equipo de La Liga al que más puntos ha dado (a la izquierda del nombre) */
+.fifa-esc{position:absolute;left:0;top:-4px;width:42px;height:42px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.fifa-esc .lg-esc{width:42px;height:42px;font-size:.7rem}
+.fifa-esc:empty{display:none}
+.fifa-bottom.con-esc .fifa-name{padding-left:46px;padding-right:46px}
 .fifa-name{margin:0 0 4px;text-align:center;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:2rem;line-height:1.05;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1.5px solid var(--c-linea);padding-bottom:4px}
 .fifa-stats{display:flex;justify-content:center;align-items:stretch;gap:14px;margin-top:6px}
 .fifa-col{display:flex;flex-direction:column;gap:2px;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:1.35rem;line-height:1.2;min-width:84px}
@@ -507,6 +513,7 @@ td.name:hover .nm{text-decoration:underline}
           </div>
         </div>
         <div class="fifa-bottom">
+          <div class="fifa-esc" id="card-esc"></div>
           <h2 class="fifa-name" id="card-name">JUGADOR</h2>
           <div class="fifa-stats">
             <div class="fifa-col"><div><b id="at-rit">--</b> RIT</div><div><b id="at-tir">--</b> TIR</div><div><b id="at-pas">--</b> PAS</div></div>
@@ -585,6 +592,7 @@ td.name:hover .nm{text-decoration:underline}
           <div class="fifa-rombo"><svg viewBox="0 0 200 180" id="oc-svg"></svg></div>
         </div>
         <div class="fifa-bottom">
+          <div class="fifa-esc" id="oc-esc"></div>
           <h2 class="fifa-name" id="oc-nombre">JUGADOR</h2>
           <div class="fifa-stats">
             <div class="fifa-col"><div><b id="oc-rit">--</b> RIT</div><div><b id="oc-tir">--</b> TIR</div><div><b id="oc-pas">--</b> PAS</div></div>
@@ -754,6 +762,28 @@ function ligaEscudo(k) {
   });
   s.append(img);
   return s;
+}
+// Equipo de La Liga al que más puntos ha dado cada jugador (por nombre), con los totales que publica el bot
+let ligaPrincipalCache = null, ligaPrincipalDe = null;
+function ligaEquipoPrincipal(nombre) {
+  if (!ligaDb || !nombre) return null;
+  if (ligaPrincipalDe !== ligaDb) {
+    ligaPrincipalDe = ligaDb; ligaPrincipalCache = {};
+    const mejor = {};
+    Object.entries(ligaTotales()).forEach(([k, t]) => Object.entries(t).forEach(([nom, pts]) => {
+      if (pts > 0 && (!mejor[nom] || pts > mejor[nom].pts)) mejor[nom] = { k, pts };
+    }));
+    Object.entries(mejor).forEach(([nom, m]) => { ligaPrincipalCache[nom] = m.k; });
+  }
+  return ligaPrincipalCache[nombre] || null;
+}
+// Pone (o quita) el escudo en una carta
+function ponerEscudoCarta(idCaja, nombre) {
+  const caja = $(idCaja); if (!caja) return;
+  caja.textContent = "";
+  const k = ligaEquipoPrincipal(nombre);
+  if (k) { caja.append(ligaEscudo(k)); caja.title = "Juega para " + ligaEq(k).n + " en La Liga"; }
+  caja.parentElement.classList.toggle("con-esc", !!k);
 }
 function ligaGoles(pts) { return Math.floor((+pts || 0) / (ligaDb.ptsPorGol || 100)); }
 function ligaTextoResta() {
@@ -1345,6 +1375,7 @@ function abrirCarta(p) {
   $("card-note").textContent = "Atributos: últimos 10 partidos · FIS: todos";
   const passPct = p.passesTotal > 0 ? Math.round((p.passesCompleted / p.passesTotal) * 100) : 0;
   $("card-name").textContent = p.name;
+  ponerEscudoCarta("card-esc", p.name);
   $("card-ovr").textContent = p.ovr;
   document.querySelector("#modal .fifa-card").className = "fifa-card " + claseTier(p.ovr);
   $("card-avatar").textContent = p.avatar;
@@ -1602,7 +1633,12 @@ function crearTarjetaPartido(partido) {
           const row = el("div", "pl clicable" + (x === mvp ? " mvp" : "") + (x.abandono ? " out" : ""));
           row.title = "Ver puntos por partido de " + x.name;
           row.addEventListener("click", () => abrirPuntosJugador(nomX(x)));
-          row.append(el("div", "pn", (x === mvp ? "⭐ " : "") + x.name + (x.abandono ? " (abandonó)" : "")));
+          const pn = el("div", "pn", (x === mvp ? "⭐ " : "") + x.name + (x.abandono ? " (abandonó)" : ""));
+          // Escudo del equipo de La Liga para el que jugaba en este partido (los partidos antiguos no lo guardan:
+          // se usa su equipo principal)
+          const kLiga = ligaDb ? (x.liga || ligaEquipoPrincipal(nomX(x))) : null;
+          if (kLiga) { const esc = ligaEscudo(kLiga); esc.title = ligaEq(kLiga).n; pn.append(esc); }
+          row.append(pn);
           const mostrarPts = partido.modalidad !== "1v1" && typeof x.puntosMVP === "number" && !x.abandono;
           row.append(el("div", "pp" + (mostrarPts ? " " + claseBolaPuntos(Math.round(x.puntosMVP * 10) / 10) : ""), mostrarPts ? fmtPts(x.puntosMVP) + " pts" : ""));
           const ch = el("div", "ch");
@@ -2195,6 +2231,7 @@ function abrirCartaOnce(f, posTxt) {
   $("oc-posx").textContent = posTxt;
   $("oc-avatar").textContent = String(f.n).substring(0, 2).toUpperCase();
   $("oc-nombre").textContent = f.n;
+  ponerEscudoCarta("oc-esc", f.n);
   $("oc-svg").innerHTML = generarSVGRomboPES(f);
   ["rit", "tir", "pas", "reg", "def", "fis"].forEach(k => { $("oc-" + k).textContent = f[k]; });
   $("oc-info").innerHTML = `
