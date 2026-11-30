@@ -786,8 +786,8 @@ function ponerEscudoCarta(idCaja, nombre) {
   if (k) { caja.append(ligaEscudo(k)); caja.title = "Juega para " + ligaEq(k).n + " en La Liga"; }
   caja.parentElement.classList.toggle("con-esc", !!k);
 }
-// GOLES: un jugador marca 1 gol cada vez que hace 100 pts (ptsPorGol) en UN MISMO partido de la sala.
-// Los puntos acumulados entre partidos NO dan gol. El bot lo cuenta y lo publica en cada aporte: { name, pts, goles }.
+// GOLES: un jugador marca 1 gol cada vez que llega a 100 pts (ptsPorGol) dentro del MISMO partido de jornada (36 h).
+// Los puntos no pasan de una jornada a otra. El bot lo cuenta y lo publica en cada aporte: { name, pts, goles }.
 function ligaGolesDe(x) { return Math.max(0, Math.floor(+(x && x.goles) || 0)); }
 // Goles de un equipo en la jornada en juego: ligaDb.goles[equipo] o, si no viene, la suma de goles de sus aportes
 function ligaGolesEquipoEnJuego(k) {
@@ -836,7 +836,7 @@ function pintarLiga() {
   det.append(el("summary", null, "Comandos de equipo (escríbelos en la sala)"));
   const g = el("div", "lg-cmdgrid");
   (ligaDb.equipos || []).forEach(e => { const f = el("div", "lg-cmd"); f.append(ligaEscudo(e.k), el("span", null, `${e.cmd} · ${e.n}`)); g.append(f); });
-  det.append(g, el("p", "lg-nota", `Gana la jornada el equipo cuyos jugadores sumen más puntos (3 pts; empate 1 pt): la clasificación se ordena por esos puntos. Los goles van aparte: un jugador marca 1 gol solo si hace ${ligaDb.ptsPorGol || 100} pts en un mismo partido (los puntos acumulados no cuentan). En la sala, !equipos muestra esta lista.`));
+  det.append(g, el("p", "lg-nota", `Gana la jornada el equipo cuyos jugadores sumen más puntos (3 pts; empate 1 pt): la clasificación se ordena por esos puntos. Los goles van aparte: un jugador marca 1 gol cada vez que llega a ${ligaDb.ptsPorGol || 100} pts en el mismo partido de jornada (los puntos no pasan a la jornada siguiente). En la sala, !equipos muestra esta lista.`));
   cont.append(det);
 }
 function pintarLigaTabla(cont) {
@@ -891,7 +891,7 @@ function pintarLigaTablaGoles(cont) {
     return { k: e.k, gf, gc };
   });
   filas.sort((a, b) => b.gf - a.gf || (b.gf - b.gc) - (a.gf - a.gc) || ligaEq(a.k).n.localeCompare(ligaEq(b.k).n, "es"));
-  cont.append(el("p", "lg-nota", `Clasificación por goles (no cuenta para la tabla de puntos). Un gol = un jugador que hace ${ligaDb.ptsPorGol || 100} pts en un mismo partido. Incluye la jornada en juego.`));
+  cont.append(el("p", "lg-nota", `Clasificación por goles (no cuenta para la tabla de puntos). Un gol = un jugador que llega a ${ligaDb.ptsPorGol || 100} pts en el mismo partido de jornada. Incluye la jornada en juego.`));
   const wrap = el("div", "lg-wrap"), t = el("table", "lg-t");
   const th = el("thead"), trh = el("tr");
   [["", ""], ["POSICIÓN", ""], ["EQUIPO", "lg-eqh"], ["GF", ""], ["GC", ""], ["DG", ""]].forEach(([h, c]) => trh.append(el("th", c || null, h)));
@@ -1031,7 +1031,7 @@ function pintarLigaGoleadores(cont) {
     if (j.goles >= 1) filas.push({ k, nom, goles: j.goles });
   }));
   filas.sort((a, b) => b.goles - a.goles || a.nom.localeCompare(b.nom, "es"));
-  cont.append(el("p", "lg-nota", `Máximos goleadores de La Liga. Un gol = ${ligaDb.ptsPorGol || 100} pts en un mismo partido. Si un jugador ha marcado con varios equipos, aparece una vez con cada uno.`));
+  cont.append(el("p", "lg-nota", `Máximos goleadores de La Liga. Un gol = ${ligaDb.ptsPorGol || 100} pts de un jugador en el mismo partido de jornada. Si un jugador ha marcado con varios equipos, aparece una vez con cada uno.`));
   const box = el("div", "lg-gol");
   if (!filas.length) box.append(el("div", "lgm-vacio", "Todavía nadie ha marcado ningún gol en La Liga."));
   else filas.forEach((f, i) => {
