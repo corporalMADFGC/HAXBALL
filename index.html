@@ -962,11 +962,15 @@ function ligaTotales() {
   return out;
 }
 // { equipo: { nombre: goles } } sumando, jornada a jornada, los goles de cada jugador (100 pts en el mismo partido de jornada)
-function ligaGolesJugadores() {
+// Los nombres se comparan sin acentos ni mayúsculas ni símbolos raros (svarög = svarog), por si el jugador cambió de nick.
+function ligaNomClave(n) {
+  return String(n || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "") || String(n || "");
+}
+function ligaGolesJugadores() {      // { equipo: { claveNombre: goles } }
   const out = {};
   const sumar = (k, lista) => (lista || []).forEach(x => {
     const g = x.goles != null ? +x.goles || 0 : ligaGoles(x.pts); if (!g) return;
-    const t = (out[k] = out[k] || {}); t[x.name] = (t[x.name] || 0) + g;
+    const t = (out[k] = out[k] || {}), c = ligaNomClave(x.name); t[c] = (t[c] || 0) + g;
   });
   (ligaDb.resultados || []).forEach(r => (r.partidos || []).forEach(m => {
     sumar(m.l, (m.aportes && m.aportes[m.l]) || m.al);
@@ -986,13 +990,13 @@ function abrirRankingEquipo(k) {
   const cuerpo = $("lgm-cuerpo"); cuerpo.textContent = "";
   const golesDe = ligaGolesJugadores()[k] || {};
   const lista = Object.entries(ligaTotales()[k] || {}).sort((a, b) => b[1] - a[1]);
-  const total = lista.reduce((s, [, p]) => s + p, 0), totGoles = lista.reduce((s, [nom]) => s + (golesDe[nom] || 0), 0);
+  const total = lista.reduce((s, [, p]) => s + p, 0), totGoles = Object.values(golesDe).reduce((s, g) => s + g, 0);
   const tit = el("div", "lgm-tit"), txt = el("div");
   txt.append(el("h3", null, ligaEq(k).n), el("small", null, `Ranking de jugadores · ${lista.length} jugador(es) · ${ligaFmtGolesPts(totGoles, total)}`));
   tit.append(ligaEscudo(k), txt);
   const r = el("div", "lgm-rank");
   if (!lista.length) r.append(el("div", "lgm-vacio", "Ningún jugador ha sumado puntos para este equipo todavía."));
-  else lista.forEach(([nom, pts], i) => r.append(ligaFilaRanking(i, nom, pts, null, golesDe[nom] || 0)));
+  else lista.forEach(([nom, pts], i) => r.append(ligaFilaRanking(i, nom, pts, null, golesDe[ligaNomClave(nom)] || 0)));
   cuerpo.append(tit, r);
   $("modal-lg").classList.add("active");
 }
@@ -1000,7 +1004,12 @@ function pintarLigaGoleadores(cont) {
   // Una fila por jugador y equipo (si ha marcado con varios equipos, sale una vez con cada uno).
   // Solo entran los que llevan al menos 1 gol, y solo se muestran los goles (sin puntos).
   const filas = [];
-  Object.entries(ligaGolesJugadores()).forEach(([k, t]) => Object.entries(t).forEach(([nom, goles]) => {
+  // nombre que se muestra: el actual (el de los totales); si no aparece, el que tenía en la jornada
+  const nomActual = {}, ponerNom = (k, n) => { (nomActual[k] = nomActual[k] || {})[ligaNomClave(n)] = n; };
+  (ligaDb.resultados || []).forEach(r => (r.partidos || []).forEach(m => [m.l, m.v].forEach(k => (((m.aportes || {})[k]) || (k === m.l ? m.al : m.av) || []).forEach(x => ponerNom(k, x.name)))));
+  Object.entries(ligaTotales()).forEach(([k, t]) => Object.keys(t).forEach(n => ponerNom(k, n)));
+  Object.entries(ligaGolesJugadores()).forEach(([k, t]) => Object.entries(t).forEach(([c, goles]) => {
+    const nom = (nomActual[k] || {})[c] || c;
     if (goles >= 1) filas.push({ k, nom, goles });
   }));
   filas.sort((a, b) => b.goles - a.goles || a.nom.localeCompare(b.nom, "es"));
