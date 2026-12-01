@@ -102,7 +102,6 @@ table.lg-t{min-width:640px;font-size:.9rem;border-collapse:collapse;width:100%}
 .lgm-tit .lg-esc{width:42px;height:42px}
 .lgm-tit h3{margin:0 34px 2px 0;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.5rem;text-transform:uppercase;line-height:1.05}
 .lgm-tit small{font-size:.72rem;opacity:.8;text-transform:uppercase;letter-spacing:.5px}
-.lg-t td.lg-gf{font-weight:800}
 .lg-gol{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .lg-gol .lgm-j{padding:10px 14px}
 .lg-gol .lgm-j:first-child{background:color-mix(in srgb,#f0b429 14%,transparent)}
@@ -771,7 +770,7 @@ function ligaEquipoPrincipal(nombre) {
   if (ligaPrincipalDe !== ligaDb) {
     ligaPrincipalDe = ligaDb; ligaPrincipalCache = {};
     const mejor = {};
-    Object.entries(ligaTotales()).forEach(([k, t]) => Object.entries(t).forEach(([nom, { pts }]) => {
+    Object.entries(ligaTotales()).forEach(([k, t]) => Object.entries(t).forEach(([nom, pts]) => {
       if (pts > 0 && (!mejor[nom] || pts > mejor[nom].pts)) mejor[nom] = { k, pts };
     }));
     Object.entries(mejor).forEach(([nom, m]) => { ligaPrincipalCache[nom] = m.k; });
@@ -786,14 +785,11 @@ function ponerEscudoCarta(idCaja, nombre) {
   if (k) { caja.append(ligaEscudo(k)); caja.title = "Juega para " + ligaEq(k).n + " en La Liga"; }
   caja.parentElement.classList.toggle("con-esc", !!k);
 }
-// GOLES: un jugador marca 1 gol cada vez que llega a 100 pts (ptsPorGol) dentro del MISMO partido de jornada (36 h).
-// Los puntos no pasan de una jornada a otra. El bot lo cuenta y lo publica en cada aporte: { name, pts, goles }.
-function ligaGolesDe(x) { return Math.max(0, Math.floor(+(x && x.goles) || 0)); }
-// Goles de un equipo en la jornada en juego: ligaDb.goles[equipo] o, si no viene, la suma de goles de sus aportes
-function ligaGolesEquipoEnJuego(k) {
-  if (ligaDb.goles && ligaDb.goles[k] != null) return +ligaDb.goles[k] || 0;
-  return ((ligaDb.aportes || {})[k] || []).reduce((s, x) => s + ligaGolesDe(x), 0);
-}
+// GOLES: un jugador marca 1 gol cada 100 pts que hace DENTRO DEL MISMO partido de jornada (36 h).
+// Los puntos no pasan de una jornada a otra, y los de varios jugadores no se juntan para hacer un gol.
+function ligaGoles(pts) { return Math.floor((+pts || 0) / (ligaDb.ptsPorGol || 100)); }
+// Goles de un equipo en un partido de jornada = suma de los goles de cada uno de sus jugadores
+function ligaGolesLista(lista) { return (lista || []).reduce((s, x) => s + (x.goles != null ? +x.goles || 0 : ligaGoles(x.pts)), 0); }
 function ligaTextoResta() {
   if (ligaDb.terminada) return "🏆 La Liga ha terminado";
   // Reloj por tiempo de juego: el bot publica lo que queda (restanteMs). Solo corre en partidos 2v2 o más.
@@ -821,36 +817,30 @@ function pintarLiga() {
   cont.append(cab);
 
   const sub = el("div", "lg-sub");
-  [["clasificacion", "📊 Clasificación"], ["goles", "⚽ Goles"], ["jornadas", "📅 Jornadas"], ["goleadores", "👟 Goleadores"]].forEach(([k, t]) => {
+  [["clasificacion", "📊 Clasificación"], ["jornadas", "📅 Jornadas"], ["goleadores", "⚽ Goleadores"]].forEach(([k, t]) => {
     const b = el("button", null, t); b.type = "button"; b.setAttribute("aria-selected", String(ligaSub === k));
     b.addEventListener("click", () => { ligaSub = k; pintarLiga(); });
     sub.append(b);
   });
   cont.append(sub);
-  if (ligaSub === "clasificacion") pintarLigaTabla(cont);
-  else if (ligaSub === "goles") pintarLigaTablaGoles(cont);
-  else if (ligaSub === "goleadores") pintarLigaGoleadores(cont);
-  else pintarLigaJornadas(cont);
+  if (ligaSub === "clasificacion") pintarLigaTabla(cont); else if (ligaSub === "goleadores") pintarLigaGoleadores(cont); else pintarLigaJornadas(cont);
 
   const det = el("details", "lg-cmds");
   det.append(el("summary", null, "Comandos de equipo (escríbelos en la sala)"));
   const g = el("div", "lg-cmdgrid");
   (ligaDb.equipos || []).forEach(e => { const f = el("div", "lg-cmd"); f.append(ligaEscudo(e.k), el("span", null, `${e.cmd} · ${e.n}`)); g.append(f); });
-  det.append(g, el("p", "lg-nota", `Gana la jornada el equipo cuyos jugadores sumen más puntos (3 pts; empate 1 pt): la clasificación se ordena por esos puntos. Los goles van aparte: un jugador marca 1 gol cada vez que llega a ${ligaDb.ptsPorGol || 100} pts en el mismo partido de jornada (los puntos no pasan a la jornada siguiente). En la sala, !equipos muestra esta lista.`));
+  det.append(g, el("p", "lg-nota", `Cada jugador marca 1 gol por cada ${ligaDb.ptsPorGol || 100} puntos que haga en el mismo partido de jornada (los puntos no pasan a la jornada siguiente). Gana la jornada el equipo con más goles (3 pts; empate 1 pt). En la sala, !equipos muestra esta lista.`));
   cont.append(det);
 }
 function pintarLigaTabla(cont) {
   const filas = (ligaDb.equipos || []).map(e => ({ k: e.k, ...(ligaDb.tabla[e.k] || {}) }));
-  // Ordena por puntos de clasificación; desempate: diferencia de puntos de jugadores (PF - PC), luego PF
-  const dif = (f) => (+f.pf || 0) - (+f.pc || 0);
-  filas.sort((a, b) => (b.pts || 0) - (a.pts || 0) || dif(b) - dif(a) || (b.pf || 0) - (a.pf || 0) || ligaEq(a.k).n.localeCompare(ligaEq(b.k).n, "es"));
+  filas.sort((a, b) => b.pts - a.pts || (b.gf - b.gc) - (a.gf - a.gc) || b.gf - a.gf || ligaEq(a.k).n.localeCompare(ligaEq(b.k).n, "es"));
   const ZONAS = { champ: ["#1b2a8f", "Champions League"], europa: ["#f97316", "Europa League"], conf: ["#16a34a", "Conference League"], desc: ["#dc2626", "Descenso"] };
   const zonaDe = (i) => i < 5 ? "champ" : i === 5 ? "europa" : i === 6 ? "conf" : i >= filas.length - 3 ? "desc" : null;
   const wrap = el("div", "lg-wrap"), t = el("table", "lg-t");
   const th = el("thead"), trh = el("tr");
-  [["", ""], ["POSICIÓN", ""], ["EQUIPO", "lg-eqh"], ["PUNTOS", ""], ["PJ", ""], ["PG", ""], ["PE", ""], ["PP", ""], ["PF", ""], ["PC", ""], ["DIF", ""]]
+  [["", ""], ["POSICIÓN", ""], ["EQUIPO", "lg-eqh"], ["PUNTOS", ""], ["PJ", ""], ["PG", ""], ["PE", ""], ["PP", ""], ["GF", ""], ["GC", ""], ["DG", ""]]
     .forEach(([h, c]) => trh.append(el("th", c || null, h)));
-  trh.children[8].title = "Puntos de jugadores a favor"; trh.children[9].title = "Puntos de jugadores en contra";
   th.append(trh); t.append(th);
   const tb = el("tbody");
   filas.forEach((f, i) => {
@@ -867,47 +857,14 @@ function pintarLigaTabla(cont) {
     n.append(ligaEscudo(f.k), el("span", null, ligaEq(f.k).n));
     n.title = `${(ligaDb.jugadores || {})[f.k] || 0} jugador(es) con este equipo`;
     td.append(n); tr.append(td);
-    const d = Math.round(dif(f));
-    [f.pts, f.pj, f.g, f.e, f.p, Math.round(f.pf || 0), Math.round(f.pc || 0), (d > 0 ? "+" : "") + d].forEach((v, j) => tr.append(el("td", j === 0 ? "lg-pts" : null, String(v || 0))));
+    const dg = (f.gf || 0) - (f.gc || 0);
+    [f.pts, f.pj, f.g, f.e, f.p, f.gf, f.gc, (dg > 0 ? "+" : "") + dg].forEach((v, j) => tr.append(el("td", j === 0 ? "lg-pts" : null, String(v || 0))));
     tb.append(tr);
   });
   t.append(tb); wrap.append(t); cont.append(wrap);
   const ley = el("div", "lg-zleyenda");
   Object.values(ZONAS).forEach(([col, nom]) => { const sp = el("span"); const i = el("i"); i.style.setProperty("--z", col); sp.append(i, document.createTextNode(nom)); ley.append(sp); });
   cont.append(ley);
-}
-// Clasificación aparte por goles (GF = goles a favor; solo cuentan los de 100 pts en un mismo partido)
-function pintarLigaTablaGoles(cont) {
-  const filas = (ligaDb.equipos || []).map(e => {
-    const t = ligaDb.tabla[e.k] || {};
-    let gf = +t.gf || 0, gc = +t.gc || 0;
-    if (!ligaDb.terminada) {             // suma lo de la jornada en juego
-      const m = (ligaDb.calendario[ligaDb.jornada - 1] || []).find(([l, v]) => l === e.k || v === e.k);
-      if (m && !(ligaDb.resultados || []).some(r => r.j === ligaDb.jornada)) {
-        const rival = m[0] === e.k ? m[1] : m[0];
-        gf += ligaGolesEquipoEnJuego(e.k); gc += ligaGolesEquipoEnJuego(rival);
-      }
-    }
-    return { k: e.k, gf, gc };
-  });
-  filas.sort((a, b) => b.gf - a.gf || (b.gf - b.gc) - (a.gf - a.gc) || ligaEq(a.k).n.localeCompare(ligaEq(b.k).n, "es"));
-  cont.append(el("p", "lg-nota", `Clasificación por goles (no cuenta para la tabla de puntos). Un gol = un jugador que llega a ${ligaDb.ptsPorGol || 100} pts en el mismo partido de jornada. Incluye la jornada en juego.`));
-  const wrap = el("div", "lg-wrap"), t = el("table", "lg-t");
-  const th = el("thead"), trh = el("tr");
-  [["", ""], ["POSICIÓN", ""], ["EQUIPO", "lg-eqh"], ["GF", ""], ["GC", ""], ["DG", ""]].forEach(([h, c]) => trh.append(el("th", c || null, h)));
-  th.append(trh); t.append(th);
-  const tb = el("tbody");
-  filas.forEach((f, i) => {
-    const tr = el("tr");
-    tr.append(el("td", "lg-zona"), el("td", "lg-pos", String(i + 1)));
-    const td = el("td", "lg-eq"), n = el("span", "lg-eqn");
-    n.append(ligaEscudo(f.k), el("span", null, ligaEq(f.k).n));
-    td.append(n); tr.append(td);
-    const dg = f.gf - f.gc;
-    [f.gf, f.gc, (dg > 0 ? "+" : "") + dg].forEach((v, j) => tr.append(el("td", j === 0 ? "lg-gf" : null, String(v))));
-    tb.append(tr);
-  });
-  t.append(tb); wrap.append(t); cont.append(wrap);
 }
 function pintarLigaJornadas(cont) {
   const total = ligaDb.totalJornadas || 38, sel = ligaJornadaSel;
@@ -927,13 +884,12 @@ function pintarLigaJornadas(cont) {
   const lista = el("div", "lg-partidos");
   partidos.forEach(m => {
     const pl = cerrada ? m.pl : (enJuego ? (ligaDb.puntos[m.l] || 0) : null), pv = cerrada ? m.pv : (enJuego ? (ligaDb.puntos[m.v] || 0) : null);
-    const gl = cerrada ? (+m.gl || 0) : (enJuego ? ligaGolesEquipoEnJuego(m.l) : null), gv = cerrada ? (+m.gv || 0) : (enJuego ? ligaGolesEquipoEnJuego(m.v) : null);
+    const gl = cerrada ? m.gl : (pl == null ? null : ligaGolesLista((ligaDb.aportes || {})[m.l])), gv = cerrada ? m.gv : (pv == null ? null : ligaGolesLista((ligaDb.aportes || {})[m.v]));
     const fila = el("div", "lg-match");
     const lado = (k, cls) => { const d = el("div", "lg-lado " + cls); d.append(ligaEscudo(k), el("span", null, ligaEq(k).n)); return d; };
     const centro = el("div", "lg-score");
-    // Gana quien más puntos suma: los puntos van grandes y los goles debajo
-    centro.append(el("b", null, pl == null ? "vs" : `${Math.round(pl)} - ${Math.round(pv)}`));
-    if (pl != null) centro.append(el("small", null, `pts · ⚽ ${gl} - ${gv}`));
+    centro.append(el("b", null, gl == null ? "vs" : `${gl} - ${gv}`));
+    if (pl != null) centro.append(el("small", null, `${Math.round(pl)} - ${Math.round(pv)} pts`));
     fila.append(lado(m.l, "lg-loc"), centro, lado(m.v, "lg-vis"));
     if (pl != null) {          // partido jugado o en juego: al pinchar se abre el resumen de puntos por jugador
       fila.classList.add("lg-click"); fila.tabIndex = 0; fila.setAttribute("role", "button");
@@ -948,10 +904,16 @@ function pintarLigaJornadas(cont) {
 }
 
 // Resumen de un partido de Liga: jugadores que han sumado puntos para cada equipo.
-// Puntos y goles van por separado: "2⚽ · 234 pts" (los goles solo salen de 100 pts en un mismo partido)
-function ligaFmtAporte(pts, goles) {
-  const n = Math.round(+pts || 0), g = Math.max(0, Math.floor(+goles || 0));
-  return (g ? (g > 1 ? g : "") + "⚽ · " : "") + `${n} pts`;
+// Cada 100 pts (ptsPorGol) = ⚽ → 134 pts se muestra "⚽ + 34 pts".
+function ligaFmtGolesPts(goles, pts) {
+  const n = Math.round(+pts || 0);
+  return goles ? `${goles}⚽ · ${n} pts` : `${n} pts`;
+}
+function ligaFmtAporte(pts) {
+  const porGol = ligaDb.ptsPorGol || 100, n = Math.round(+pts || 0);
+  const goles = Math.floor(n / porGol), resto = n - goles * porGol;
+  if (!goles) return `${resto} pts`;
+  return (goles > 1 ? goles : "") + "⚽" + (resto ? ` + ${resto} pts` : "");
 }
 function ligaAportesDe(m, k, lado, cerrada) {
   // Jornada en juego: ligaDb.aportes[equipo]. Jornadas cerradas: el bot puede guardarlos en el partido
@@ -968,16 +930,16 @@ function abrirPartidoLiga(m, d) {
   const head = el("div", "lgm-head"), cols = el("div", "lgm-cols"); cuerpo.append(head, cols);
   const eq = (k) => { const x = el("div", "lgm-eq"); x.append(ligaEscudo(k), el("span", null, ligaEq(k).n)); return x; };
   const mid = el("div", "lgm-mid");
-  mid.append(el("b", null, `${Math.round(d.pl)} - ${Math.round(d.pv)}`), el("small", null, `pts · ⚽ ${d.gl} - ${d.gv} · Jornada ${d.jornada} · ${d.cerrada ? "Final" : "En juego"}`));
+  mid.append(el("b", null, `${d.gl} - ${d.gv}`), el("small", null, `Jornada ${d.jornada} · ${d.cerrada ? "Final" : "En juego"}`));
   head.append(eq(m.l), mid, eq(m.v));
   [["l", m.l, d.pl, d.gl], ["v", m.v, d.pv, d.gv]].forEach(([lado, k, tot, gol]) => {
     const c = el("div", "lgm-col"), h = el("h4");
-    h.append(el("span", null, ligaEq(k).n), el("span", null, ligaFmtAporte(tot, gol)));
+    h.append(el("span", null, ligaEq(k).n), el("span", null, ligaFmtGolesPts(gol, tot)));
     c.append(h);
     const lista = ligaAportesDe(m, k, lado, d.cerrada);
     if (lista == null) c.append(el("div", "lgm-vacio", "Sin detalle de jugadores para esta jornada."));
     else if (!lista.length) c.append(el("div", "lgm-vacio", "Nadie ha sumado puntos todavía."));
-    else lista.forEach(x => { const f = el("div", "lgm-j"); f.append(el("span", null, x.name), el("b", null, ligaFmtAporte(x.pts, ligaGolesDe(x)))); c.append(f); });
+    else lista.forEach(x => { const f = el("div", "lgm-j"); f.append(el("span", null, x.name), el("b", null, ligaFmtAporte(x.pts))); c.append(f); });
     cols.append(c);
   });
   $("modal-lg").classList.add("active");
@@ -985,13 +947,11 @@ function abrirPartidoLiga(m, d) {
 // Puntos totales de La Liga por jugador y equipo.
 // Si el bot publica ligaDb.totales = { equipo: [{name, pts}] } (acumulado de toda la Liga) se usa eso;
 // si no, se suma lo guardado en las jornadas cerradas (m.aportes / m.al / m.av) + la jornada en juego.
-// Devuelve { equipo: { nombre: { pts, goles } } }
 function ligaTotales() {
   const out = {};
   const sumar = (k, lista) => (lista || []).forEach(x => {
-    const pts = +x.pts || 0, goles = ligaGolesDe(x); if (!pts && !goles) return;
-    const t = (out[k] = out[k] || {}), j = (t[x.name] = t[x.name] || { pts: 0, goles: 0 });
-    j.pts += pts; j.goles += goles;
+    const pts = +x.pts || 0; if (!pts) return;
+    const t = (out[k] = out[k] || {}); t[x.name] = (t[x.name] || 0) + pts;
   });
   if (ligaDb.totales) Object.entries(ligaDb.totales).forEach(([k, l]) => sumar(k, l));
   else {
@@ -1003,23 +963,38 @@ function ligaTotales() {
   }
   return out;
 }
+// { equipo: { nombre: goles } } sumando, jornada a jornada, los goles de cada jugador (100 pts en el mismo partido de jornada)
+function ligaGolesJugadores() {
+  const out = {};
+  const sumar = (k, lista) => (lista || []).forEach(x => {
+    const g = x.goles != null ? +x.goles || 0 : ligaGoles(x.pts); if (!g) return;
+    const t = (out[k] = out[k] || {}); t[x.name] = (t[x.name] || 0) + g;
+  });
+  (ligaDb.resultados || []).forEach(r => (r.partidos || []).forEach(m => {
+    sumar(m.l, (m.aportes && m.aportes[m.l]) || m.al);
+    sumar(m.v, (m.aportes && m.aportes[m.v]) || m.av);
+  }));
+  if (!ligaDb.terminada) Object.entries(ligaDb.aportes || {}).forEach(([k, l]) => sumar(k, l));
+  return out;
+}
 function ligaFilaRanking(i, nombre, pts, k, goles) {
   const f = el("div", "lgm-j"), n = el("div", "lgm-nom");
   if (k) n.append(ligaEscudo(k));
   n.append(el("span", null, nombre));
-  f.append(el("span", "lgm-pos", String(i + 1)), n, el("b", null, ligaFmtAporte(pts, goles)));
+  f.append(el("span", "lgm-pos", String(i + 1)), n, el("b", null, ligaFmtGolesPts(goles, pts)));
   return f;
 }
 function abrirRankingEquipo(k) {
   const cuerpo = $("lgm-cuerpo"); cuerpo.textContent = "";
-  const lista = Object.entries(ligaTotales()[k] || {}).sort((a, b) => b[1].pts - a[1].pts || b[1].goles - a[1].goles);
-  const total = lista.reduce((s, [, j]) => s + j.pts, 0), totGoles = lista.reduce((s, [, j]) => s + j.goles, 0);
+  const golesDe = ligaGolesJugadores()[k] || {};
+  const lista = Object.entries(ligaTotales()[k] || {}).sort((a, b) => b[1] - a[1]);
+  const total = lista.reduce((s, [, p]) => s + p, 0), totGoles = lista.reduce((s, [nom]) => s + (golesDe[nom] || 0), 0);
   const tit = el("div", "lgm-tit"), txt = el("div");
-  txt.append(el("h3", null, ligaEq(k).n), el("small", null, `Ranking de jugadores · ${lista.length} jugador(es) · ${ligaFmtAporte(total, totGoles)}`));
+  txt.append(el("h3", null, ligaEq(k).n), el("small", null, `Ranking de jugadores · ${lista.length} jugador(es) · ${ligaFmtGolesPts(totGoles, total)}`));
   tit.append(ligaEscudo(k), txt);
   const r = el("div", "lgm-rank");
   if (!lista.length) r.append(el("div", "lgm-vacio", "Ningún jugador ha sumado puntos para este equipo todavía."));
-  else lista.forEach(([nom, j], i) => r.append(ligaFilaRanking(i, nom, j.pts, null, j.goles)));
+  else lista.forEach(([nom, pts], i) => r.append(ligaFilaRanking(i, nom, pts, null, golesDe[nom] || 0)));
   cuerpo.append(tit, r);
   $("modal-lg").classList.add("active");
 }
@@ -1027,11 +1002,11 @@ function pintarLigaGoleadores(cont) {
   // Una fila por jugador y equipo (si ha marcado con varios equipos, sale una vez con cada uno).
   // Solo entran los que llevan al menos 1 gol, y solo se muestran los goles (sin puntos).
   const filas = [];
-  Object.entries(ligaTotales()).forEach(([k, t]) => Object.entries(t).forEach(([nom, j]) => {
-    if (j.goles >= 1) filas.push({ k, nom, goles: j.goles });
+  Object.entries(ligaGolesJugadores()).forEach(([k, t]) => Object.entries(t).forEach(([nom, goles]) => {
+    if (goles >= 1) filas.push({ k, nom, goles });
   }));
   filas.sort((a, b) => b.goles - a.goles || a.nom.localeCompare(b.nom, "es"));
-  cont.append(el("p", "lg-nota", `Máximos goleadores de La Liga. Un gol = ${ligaDb.ptsPorGol || 100} pts de un jugador en el mismo partido de jornada. Si un jugador ha marcado con varios equipos, aparece una vez con cada uno.`));
+  cont.append(el("p", "lg-nota", "Máximos goleadores de La Liga. Si un jugador ha marcado con varios equipos, aparece una vez con cada uno."));
   const box = el("div", "lg-gol");
   if (!filas.length) box.append(el("div", "lgm-vacio", "Todavía nadie ha marcado ningún gol en La Liga."));
   else filas.forEach((f, i) => {
