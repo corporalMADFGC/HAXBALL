@@ -785,11 +785,9 @@ function ponerEscudoCarta(idCaja, nombre) {
   if (k) { caja.append(ligaEscudo(k)); caja.title = "Juega para " + ligaEq(k).n + " en La Liga"; }
   caja.parentElement.classList.toggle("con-esc", !!k);
 }
-// GOLES: un jugador marca 1 gol cada 100 pts que hace DENTRO DEL MISMO partido de jornada (36 h).
-// Los puntos no pasan de una jornada a otra, y los de varios jugadores no se juntan para hacer un gol.
+// Goles del EQUIPO en la jornada: cada 100 pts sumando a todos sus jugadores = 1 gol.
+// Goles de cada JUGADOR (tabla de goleadores y ranking "?"): 1 gol cada 100 pts que hace él solo en el mismo partido de jornada.
 function ligaGoles(pts) { return Math.floor((+pts || 0) / (ligaDb.ptsPorGol || 100)); }
-// Goles de un equipo en un partido de jornada = suma de los goles de cada uno de sus jugadores
-function ligaGolesLista(lista) { return (lista || []).reduce((s, x) => s + (x.goles != null ? +x.goles || 0 : ligaGoles(x.pts)), 0); }
 function ligaTextoResta() {
   if (ligaDb.terminada) return "🏆 La Liga ha terminado";
   // Reloj por tiempo de juego: el bot publica lo que queda (restanteMs). Solo corre en partidos 2v2 o más.
@@ -829,7 +827,7 @@ function pintarLiga() {
   det.append(el("summary", null, "Comandos de equipo (escríbelos en la sala)"));
   const g = el("div", "lg-cmdgrid");
   (ligaDb.equipos || []).forEach(e => { const f = el("div", "lg-cmd"); f.append(ligaEscudo(e.k), el("span", null, `${e.cmd} · ${e.n}`)); g.append(f); });
-  det.append(g, el("p", "lg-nota", `Cada jugador marca 1 gol por cada ${ligaDb.ptsPorGol || 100} puntos que haga en el mismo partido de jornada (los puntos no pasan a la jornada siguiente). Gana la jornada el equipo con más goles (3 pts; empate 1 pt). En la sala, !equipos muestra esta lista.`));
+  det.append(g, el("p", "lg-nota", `Cada ${ligaDb.ptsPorGol || 100} puntos que sumen los jugadores de un equipo = 1 gol. En la tabla de goleadores, un jugador suma 1 gol por cada ${ligaDb.ptsPorGol || 100} pts que haga él solo en el mismo partido de jornada. Gana la jornada el equipo con más goles (3 pts; empate 1 pt). En la sala, !equipos muestra esta lista.`));
   cont.append(det);
 }
 function pintarLigaTabla(cont) {
@@ -884,7 +882,7 @@ function pintarLigaJornadas(cont) {
   const lista = el("div", "lg-partidos");
   partidos.forEach(m => {
     const pl = cerrada ? m.pl : (enJuego ? (ligaDb.puntos[m.l] || 0) : null), pv = cerrada ? m.pv : (enJuego ? (ligaDb.puntos[m.v] || 0) : null);
-    const gl = cerrada ? m.gl : (pl == null ? null : ligaGolesLista((ligaDb.aportes || {})[m.l])), gv = cerrada ? m.gv : (pv == null ? null : ligaGolesLista((ligaDb.aportes || {})[m.v]));
+    const gl = cerrada ? m.gl : (pl == null ? null : ligaGoles(pl)), gv = cerrada ? m.gv : (pv == null ? null : ligaGoles(pv));
     const fila = el("div", "lg-match");
     const lado = (k, cls) => { const d = el("div", "lg-lado " + cls); d.append(ligaEscudo(k), el("span", null, ligaEq(k).n)); return d; };
     const centro = el("div", "lg-score");
@@ -934,7 +932,7 @@ function abrirPartidoLiga(m, d) {
   head.append(eq(m.l), mid, eq(m.v));
   [["l", m.l, d.pl, d.gl], ["v", m.v, d.pv, d.gv]].forEach(([lado, k, tot, gol]) => {
     const c = el("div", "lgm-col"), h = el("h4");
-    h.append(el("span", null, ligaEq(k).n), el("span", null, ligaFmtGolesPts(gol, tot)));
+    h.append(el("span", null, ligaEq(k).n), el("span", null, ligaFmtAporte(tot)));
     c.append(h);
     const lista = ligaAportesDe(m, k, lado, d.cerrada);
     if (lista == null) c.append(el("div", "lgm-vacio", "Sin detalle de jugadores para esta jornada."));
