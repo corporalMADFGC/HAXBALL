@@ -102,6 +102,18 @@ table.lg-t{min-width:640px;font-size:.9rem;border-collapse:collapse;width:100%}
 .lgm-tit .lg-esc{width:42px;height:42px}
 .lgm-tit h3{margin:0 34px 2px 0;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.5rem;text-transform:uppercase;line-height:1.05}
 .lgm-tit small{font-size:.72rem;opacity:.8;text-transform:uppercase;letter-spacing:.5px}
+/* Goleadores: dos tablas, "Goles en clubs" (estrecha) y "Goles totales" (ancha) */
+.lg-goles2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:14px;align-items:start}
+@media(max-width:820px){.lg-goles2{grid-template-columns:minmax(0,1fr)}}
+.lg-goles2 h3{margin:0 0 4px;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.25rem;text-transform:uppercase;letter-spacing:.3px}
+.lg-goles2 .lg-nota{margin:0 2px 8px}
+.lg-gtot{flex:1;display:flex;align-items:center;gap:10px;min-width:0}
+.lg-gtot>span{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;min-width:60px}
+.lg-escs{flex:1;display:flex;flex-wrap:wrap;gap:6px 9px;justify-content:flex-end;min-width:0}
+.lg-escg{position:relative;display:inline-flex}
+.lg-escg .lg-esc{width:26px;height:26px}
+.lg-escg sub{position:absolute;right:-5px;bottom:-4px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:var(--ink);color:var(--card);font-size:.62rem;font-weight:800;line-height:15px;text-align:center}
+.lg-gol .lgm-j>b{flex:0 0 auto}
 .lg-gol{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .lg-gol .lgm-j{padding:10px 14px}
 .lg-gol .lgm-j:first-child{background:color-mix(in srgb,#f0b429 14%,transparent)}
@@ -1001,28 +1013,62 @@ function abrirRankingEquipo(k) {
   $("modal-lg").classList.add("active");
 }
 function pintarLigaGoleadores(cont) {
-  // Una fila por jugador y equipo (si ha marcado con varios equipos, sale una vez con cada uno).
-  // Solo entran los que llevan al menos 1 gol, y solo se muestran los goles (sin puntos).
-  const filas = [];
-  // nombre que se muestra: el actual (el de los totales); si no aparece, el que tenía en la jornada
-  const nomActual = {}, ponerNom = (k, n) => { (nomActual[k] = nomActual[k] || {})[ligaNomClave(n)] = n; };
+  // Nombre que se muestra: el actual (el de los totales); si no aparece, el que tenía en la jornada
+  const nomActual = {}, nomGlobal = {};
+  const ponerNom = (k, n) => { const c = ligaNomClave(n); (nomActual[k] = nomActual[k] || {})[c] = n; nomGlobal[c] = n; };
   (ligaDb.resultados || []).forEach(r => (r.partidos || []).forEach(m => [m.l, m.v].forEach(k => (((m.aportes || {})[k]) || (k === m.l ? m.al : m.av) || []).forEach(x => ponerNom(k, x.name)))));
+  if (!ligaDb.terminada) Object.entries(ligaDb.aportes || {}).forEach(([k, l]) => (l || []).forEach(x => ponerNom(k, x.name)));
   Object.entries(ligaTotales()).forEach(([k, t]) => Object.keys(t).forEach(n => ponerNom(k, n)));
+
+  // GOLES EN CLUBS: una fila por jugador y equipo (si ha marcado con varios equipos, sale una vez con cada uno)
+  const filas = [], porJug = {};
   Object.entries(ligaGolesJugadores()).forEach(([k, t]) => Object.entries(t).forEach(([c, goles]) => {
-    const nom = (nomActual[k] || {})[c] || c;
-    if (goles >= 1) filas.push({ k, nom, goles });
+    if (goles < 1) return;
+    filas.push({ k, nom: (nomActual[k] || {})[c] || c, goles });
+    const j = (porJug[c] = porJug[c] || { nom: nomGlobal[c] || c, goles: 0, eqs: [] });
+    j.goles += goles; j.eqs.push({ k, goles });
   }));
   filas.sort((a, b) => b.goles - a.goles || a.nom.localeCompare(b.nom, "es"));
-  cont.append(el("p", "lg-nota", "Máximos goleadores de La Liga. Si un jugador ha marcado con varios equipos, aparece una vez con cada uno."));
-  const box = el("div", "lg-gol");
-  if (!filas.length) box.append(el("div", "lgm-vacio", "Todavía nadie ha marcado ningún gol en La Liga."));
+  // GOLES TOTALES: una fila por jugador con todos sus goles y los escudos de sus equipos (el que más, primero)
+  const tot = Object.values(porJug);
+  tot.forEach(j => j.eqs.sort((a, b) => b.goles - a.goles || ligaEq(a.k).n.localeCompare(ligaEq(b.k).n, "es")));
+  tot.sort((a, b) => b.goles - a.goles || a.nom.localeCompare(b.nom, "es"));
+
+  const vacio = () => el("div", "lgm-vacio", "Todavía nadie ha marcado ningún gol en La Liga.");
+  const grid = el("div", "lg-goles2");
+
+  const izq = el("section");
+  izq.append(el("h3", null, "Goles en clubs"), el("p", "lg-nota", "Goles con cada equipo. Si un jugador ha marcado con varios, sale una vez con cada uno."));
+  const box1 = el("div", "lg-gol");
+  if (!filas.length) box1.append(vacio());
   else filas.forEach((f, i) => {
     const fila = el("div", "lgm-j"), n = el("div", "lgm-nom");
     n.append(ligaEscudo(f.k), el("span", null, f.nom));
     fila.append(el("span", "lgm-pos", String(i + 1)), n, el("b", null, `${f.goles}⚽`));
-    box.append(fila);
+    box1.append(fila);
   });
-  cont.append(box);
+  izq.append(box1);
+
+  const der = el("section");
+  der.append(el("h3", null, "Goles totales"), el("p", "lg-nota", "Todos los goles de cada jugador y los equipos con los que los ha marcado (primero, con el que más)."));
+  const box2 = el("div", "lg-gol");
+  if (!tot.length) box2.append(vacio());
+  else tot.forEach((j, i) => {
+    const fila = el("div", "lgm-j"), n = el("div", "lg-gtot"), escs = el("div", "lg-escs");
+    j.eqs.slice(0, 20).forEach(e => {
+      const g = el("span", "lg-escg");
+      g.title = `${ligaEq(e.k).n}: ${e.goles} gol${e.goles === 1 ? "" : "es"}`;
+      g.append(ligaEscudo(e.k), el("sub", null, String(e.goles)));
+      escs.append(g);
+    });
+    n.append(el("span", null, j.nom), escs);
+    fila.append(el("span", "lgm-pos", String(i + 1)), n, el("b", null, `${j.goles}⚽`));
+    box2.append(fila);
+  });
+  der.append(box2);
+
+  grid.append(izq, der);
+  cont.append(grid);
 }
 function cerrarPartidoLiga() { $("modal-lg").classList.remove("active"); }
 
