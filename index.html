@@ -981,7 +981,8 @@ function ligaNomClave(n) {
 function ligaGolesJugadores() {      // { equipo: { claveNombre: goles } }
   const out = {};
   const sumar = (k, lista) => (lista || []).forEach(x => {
-    const g = x.goles != null ? +x.goles || 0 : ligaGoles(x.pts); if (!g) return;
+    // goles del jugador en ESA jornada: cada 100 pts = 1 gol (si el dato 'goles' viene a 0 o falta, mandan los puntos)
+    const g = Math.max(+x.goles || 0, ligaGoles(x.pts)); if (!g) return;
     const t = (out[k] = out[k] || {}), c = ligaNomClave(x.name); t[c] = (t[c] || 0) + g;
   });
   (ligaDb.resultados || []).forEach(r => (r.partidos || []).forEach(m => {
