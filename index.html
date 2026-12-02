@@ -384,6 +384,8 @@ td.name:hover .nm{text-decoration:underline}
 .oc-ovr{font-weight:800;font-size:6.6cqw;line-height:.9}
 .oc-pos{font-weight:700;font-size:2.7cqw;line-height:1;letter-spacing:.5px}
 .oc-av{width:6.4cqw;height:6.4cqw;border-radius:50%;background:var(--c-av);border:.35cqw solid var(--c-av-borde);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:2.5cqw;line-height:1;font-family:inherit}
+.oc-esc{width:7.2cqw;height:7.2cqw;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 .2cqw .3cqw rgba(0,0,0,.35))}
+.oc-esc .lg-esc{width:100%;height:100%;font-size:2.2cqw}
 .oc-name{max-width:96%;font-weight:800;font-size:3.2cqw;line-height:1.05;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:.3cqw solid var(--c-linea);padding-top:.5cqw}
 .once-slot.clicable{cursor:pointer;transition:transform .12s ease}
 .once-slot.clicable:hover,.once-slot.clicable:focus-visible{transform:translate(-50%,-50%) scale(1.08);z-index:2;outline:none}
@@ -2450,8 +2452,16 @@ function cartaOnce(s) {
   if (!f) { slot.append(el("div", "once-hueco", s.g === "DEF" && s.i === 0 ? "POR" : s.g)); return slot; }
   const card = el("div", "once-card " + claseTier(f.ovr));
   const inner = el("div", "oc-in");
+  const kLiga = ligaDb ? ligaEquipoPrincipal(f.n) : null;
+  let badge;
+  if (kLiga) {
+    badge = el("div", "oc-esc");
+    badge.append(ligaEscudo(kLiga));
+  } else {
+    badge = el("div", "oc-av", String(f.n).substring(0, 2).toUpperCase());
+  }
   inner.append(el("div", "oc-ovr", String(f.ovr)), el("div", "oc-pos", s.g === "DEF" && s.i === 0 ? "POR" : (f.pos || "–")),
-               el("div", "oc-av", String(f.n).substring(0, 2).toUpperCase()), el("div", "oc-name", f.n));
+               badge, el("div", "oc-name", f.n));
   card.append(inner); slot.append(card);
   const posTxt = s.g === "DEF" && s.i === 0 ? "POR" : (f.pos || "–");
   slot.classList.add("clicable"); slot.tabIndex = 0; slot.setAttribute("role", "button");
