@@ -458,20 +458,6 @@ td.name:hover .nm{text-decoration:underline}
 .sp-vacio{width:190px;height:262px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:14px;border:2px dashed var(--line);border-radius:18px;color:var(--mut);font-size:.8rem;font-weight:700;background:repeating-linear-gradient(135deg,transparent 0 10px,rgba(127,127,127,.06) 10px 20px)}
 .sp-vacio i{font-style:normal;font-size:2rem;filter:grayscale(.4)}
 @media(max-width:560px){.sp-tile small{display:none}.sp-grid{grid-template-columns:1fr}}
-
-/* ÁLBUM PERMANENTE DE CARTAS ESPECIALES */
-#album-view{margin-top:4px}
-.album-hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 14px;padding:16px 18px;border-radius:14px;color:#fff;background:linear-gradient(120deg,#171044,#5426a8 55%,#0b2a5b);box-shadow:0 5px 18px rgba(48,25,100,.25)}
-.album-hero h2{margin:0;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.8rem;letter-spacing:1px}.album-hero p{margin:3px 0 0;font-size:.82rem;opacity:.85}
-.album-count{padding:7px 12px;border:1px solid rgba(255,255,255,.35);border-radius:999px;font-weight:800;white-space:nowrap}
-.album-tools{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px}.album-tools button{border:1px solid var(--line);border-radius:999px;padding:7px 13px;background:var(--card);color:var(--ink);font-weight:800;cursor:pointer}.album-tools button[aria-pressed=true]{background:#5426a8;color:#fff;border-color:#5426a8}
-.album-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;align-items:start}
-.album-slot{min-width:0;padding:10px 8px 14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,var(--card),var(--soft));text-align:center}
-.album-slot h3{margin:0 0 3px;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.1rem;letter-spacing:.7px}.album-slot small{display:block;color:var(--mut);margin-bottom:10px}
-.album-slot .sp-cards{display:grid;grid-template-columns:1fr;justify-items:center;gap:12px}.album-slot .sp-card{width:170px;height:235px}
-.album-empty{padding:38px 18px;text-align:center;border:2px dashed var(--line);border-radius:16px;color:var(--mut);background:var(--card)}.album-empty b{display:block;font-size:1.15rem;color:var(--ink);margin:8px}
-@media(max-width:560px){.album-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.album-slot{padding:8px 4px}.album-slot .sp-card{width:145px;height:200px}.album-slot .sp-name{font-size:1rem}}
-
 </style>
 </head>
 <body>
@@ -510,8 +496,6 @@ td.name:hover .nm{text-decoration:underline}
 
   <div id="especiales-view" hidden></div>
 
-  <div id="album-view" hidden></div>
-
   <div id="liga-view" hidden></div>
 
   <div id="matches-view" hidden>
@@ -525,7 +509,7 @@ td.name:hover .nm{text-decoration:underline}
 <div class="modal-overlay" id="modal" onclick="$('modal').classList.remove('active')">
   <div style="position:relative" onclick="event.stopPropagation()">
     <button class="close-btn" onclick="$('modal').classList.remove('active')">✕</button>
-    <div class="vtabs"><button type="button" aria-selected="true">💎 Perfil</button><button type="button" aria-selected="false" onclick="verPuntos()">📊 Puntos</button><button type="button" aria-selected="false" onclick="abrirAlbumDesdePerfil()">📚 Álbum</button></div>
+    <div class="vtabs"><button type="button" aria-selected="true">💎 Perfil</button><button type="button" aria-selected="false" onclick="verPuntos()">📊 Puntos</button></div>
     <div class="flip-scene" id="flip-main" tabindex="0" role="button" aria-label="Girar la carta para ver los partidos"><div class="flip-card">
     <div class="fifa-card">
       <div class="fifa-inner">
@@ -731,12 +715,11 @@ function pintarTiempo() {
     cont.append(b);
   };
   const enLiga = tab === "liga";
-  const enEsp = tab === "especiales" || tab === "album" || enLiga;     // pestañas globales: sin Diario/Semanal/Mensual ni temporadas cerradas
+  const enEsp = tab === "especiales" || enLiga;     // pestañas globales: sin Diario/Semanal/Mensual ni temporadas cerradas
   boton("🏆 Temporada " + temporadaNum, tiempoFiltro === "temp1" && !enEsp, () => { if (tab === "especiales" || tab === "liga") tab = "total"; elegirTiempo("temp1"); }, "tab-temp");
   boton("⚽ LA LIGA", enLiga, () => { tab = "liga"; render(); }, "tab-liga");
   boton("🔴 PARTIDOS", tab === "partidos", () => { tab = "partidos"; matchLimit = 20; render(); }, "tab-partidos");
   boton("💎 CARTAS ESPECIALES", tab === "especiales", () => { tab = "especiales"; render(); }, "tab-esp");
-  boton("📚 ÁLBUM", tab === "album", () => { tab = "album"; render(); }, "tab-album");
   if (!enEsp) {
     cont.append(el("span", "sep"));
     [["diario", "📅 Diario"], ["semanal", "📅 Semanal"], ["mensual", "📅 Mensual"]]
@@ -1810,17 +1793,15 @@ function render() {
   const esPartidos = tab === "partidos";
   const esLiga = tab === "liga";
   const esEsp = tab === "especiales";
-  const esAlbum = tab === "album";
-  if (esPartidos || esEsp || esAlbum) pedirPartidos();
-  $("sort-ctl").style.display = (esPartidos || esEsp || esAlbum || esLiga) ? "none" : "flex";
-  $("search-bar").style.display = (esEsp || esAlbum || esLiga) ? "none" : "";
-  $("wrap-ranking").hidden = esPartidos || esEsp || esAlbum || esLiga;
-  $("podium").hidden = esPartidos || esEsp || esAlbum || esLiga;
+  if (esPartidos || esEsp) pedirPartidos();
+  $("sort-ctl").style.display = (esPartidos || esEsp || esLiga) ? "none" : "flex";
+  $("search-bar").style.display = (esEsp || esLiga) ? "none" : "";
+  $("wrap-ranking").hidden = esPartidos || esEsp || esLiga;
+  $("podium").hidden = esPartidos || esEsp || esLiga;
   $("matches-view").hidden = !esPartidos;
   $("especiales-view").hidden = !esEsp;
-  $("album-view").hidden = !esAlbum;
   $("liga-view").hidden = !esLiga;
-  $("tabs").hidden = esEsp || esAlbum || esLiga;
+  $("tabs").hidden = esEsp || esLiga;
 
   // selector de orden (se rellena una vez)
   const sel = $("sortKey");
@@ -1848,12 +1829,6 @@ function render() {
     pintarKpis(datosJugadores.length);
     pintarEspeciales();
     $("sub").textContent = cargando ? "Cargando…" : `Temporada ${temporadaNum} · Cartas especiales (global)`;
-    return;
-  }
-  if (esAlbum) {
-    pintarKpis(datosJugadores.length);
-    pintarAlbum();
-    $("sub").textContent = "Colección permanente · Cartas especiales conseguidas";
     return;
   }
 
@@ -2045,26 +2020,6 @@ let espCache = { ref: null, len: -1, datos: null };
 
 const fmtFechaEsp = (ts) => new Date(ts).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Madrid" });
 
-const ALBUM_STORAGE_KEY = "maradroga_album_cartas_v1";
-function leerAlbumGuardado() {
-  try { const v = JSON.parse(localStorage.getItem(ALBUM_STORAGE_KEY) || "[]"); return Array.isArray(v) ? v : []; }
-  catch (e) { console.warn("No se pudo leer el álbum local:", e); return []; }
-}
-function guardarAlbumGuardado(lista) {
-  try { localStorage.setItem(ALBUM_STORAGE_KEY, JSON.stringify(lista)); }
-  catch (e) { console.warn("No se pudo guardar el álbum local:", e); }
-}
-function archivarCartasGanadas(datos) {
-  const album = leerAlbumGuardado();
-  const temporada = Number(temporadaNum) || 1;
-  ESP_TIPOS.forEach(tipo => ESP_POS.forEach(pos => (datos[tipo.k][pos.k] || []).forEach(item => {
-    const clave = [temporada, tipo.k, pos.k, item.nombre, item.ts].join("|");
-    if (!album.some(x => x.clave === clave)) album.push({ clave, temporada, tipo: tipo.k, pos: pos.k, nombre: item.nombre, avatar: item.avatar, media: item.media, ts: item.ts, w: item.w, ventana: item.ventana || [] });
-  })));
-  if (album.length) guardarAlbumGuardado(album);
-  return album;
-}
-
 function listaEspeciales() {
   const hist = dbGlobal.partidaHistorial || [];
   if (espCache.ref === hist && espCache.len === hist.length && espCache.datos) return espCache.datos;
@@ -2097,7 +2052,6 @@ function listaEspeciales() {
     }
   });
   ESP_TIPOS.forEach(t => ESP_POS.forEach(pos => res[t.k][pos.k].sort((a, b) => b.media - a.media || a.ts - b.ts || a.nombre.localeCompare(b.nombre))));
-  archivarCartasGanadas(res);
   espCache = { ref: hist, len: hist.length, datos: res };
   return res;
 }
@@ -2179,33 +2133,6 @@ function pintarEspeciales() {
   });
   cont.append(grid);
 }
-
-let albumFiltro = "todas";
-function pintarAlbum() {
-  const cont = $("album-view"); cont.textContent = "";
-  if (!cargando) listaEspeciales(); // Archiva también si el usuario entra directamente al álbum
-  const album = leerAlbumGuardado().sort((a,b) => (b.ts || 0) - (a.ts || 0));
-  const hero = el("div", "album-hero");
-  const copy = el("div"); copy.append(el("h2", null, "📚 ÁLBUM DE LEYENDAS"), el("p", null, "Cada carta especial conseguida queda guardada aquí, aunque cambie la clasificación."));
-  hero.append(copy, el("div", "album-count", `🃏 ${album.length} carta${album.length === 1 ? "" : "s"} coleccionada${album.length === 1 ? "" : "s"}`));
-  cont.append(hero);
-  const tools = el("div", "album-tools");
-  [["todas","Todas"],["icono","👑 Icono"],["toty","🏆 TOTY"],["potm","🔥 POTM"]].forEach(([k,t]) => { const b=el("button",null,t); b.type="button"; b.setAttribute("aria-pressed",String(albumFiltro===k)); b.addEventListener("click",()=>{albumFiltro=k;pintarAlbum();}); tools.append(b); });
-  cont.append(tools);
-  const filtradas = album.filter(x => albumFiltro === "todas" || x.tipo === albumFiltro);
-  if (!filtradas.length) { const vac=el("div","album-empty"); vac.append(el("div",null,"🗂️"),el("b",null,"Tu álbum todavía está vacío"),el("span",null,"Cuando un jugador consiga una carta Icono, TOTY o POTM, aparecerá aquí guardada para futuras visitas en este navegador.")); cont.append(vac); return; }
-  const grid=el("div","album-grid");
-  filtradas.forEach(saved => {
-    const tipo=ESP_TIPOS.find(t=>t.k===saved.tipo), pos=ESP_POS.find(p=>p.k===saved.pos); if(!tipo||!pos) return;
-    const col=el("section","album-slot");
-    col.append(el("h3",null,`${tipo.e} ${tipo.t} · ${pos.s}`),el("small",null,`Temporada ${saved.temporada} · ${fmtFechaEsp(saved.ts)}`));
-    const cards=el("div","sp-cards");
-    cards.append(cartaEspecial(tipo,pos,{nombre:saved.nombre,avatar:saved.avatar,w:saved.w,media:saved.media,ts:saved.ts,ventana:saved.ventana||[]}));
-    col.append(cards); grid.append(col);
-  });
-  cont.append(grid);
-}
-function abrirAlbumDesdePerfil() { $("modal").classList.remove("active"); tab="album"; render(); }
 
 // ---------- ONCE DE LA SEMANA ----------
 // Semanas naturales (lunes a domingo, hora de España). La carta de cada jugador se calcula igual que la carta normal
