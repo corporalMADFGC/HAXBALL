@@ -492,11 +492,46 @@ td.name:hover .nm{text-decoration:underline}
 .sp-vacio{width:190px;height:262px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:14px;border:2px dashed var(--line);border-radius:18px;color:var(--mut);font-size:.8rem;font-weight:700;background:repeating-linear-gradient(135deg,transparent 0 10px,rgba(127,127,127,.06) 10px 20px)}
 .sp-vacio i{font-style:normal;font-size:2rem;filter:grayscale(.4)}
 @media(max-width:560px){.sp-tile small{display:none}.sp-grid{grid-template-columns:1fr}}
+/* TROFEOS (botón grande en la cabecera + vitrina) */
+.hero{position:relative}
+.btn-trofeos{position:absolute;top:22px;right:22px;z-index:2;display:flex;align-items:center;gap:12px;cursor:pointer;border:3px solid #fff3b8;border-radius:18px;padding:14px 30px;background:linear-gradient(160deg,#ffe58a 0%,#f0b429 45%,#b87800 100%);color:#2b1a00;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:2.1rem;letter-spacing:3px;line-height:1;text-transform:uppercase;box-shadow:0 0 0 4px rgba(240,180,41,.35),0 10px 26px rgba(0,0,0,.45);transition:transform .15s,box-shadow .15s;overflow:hidden}
+.btn-trofeos .ico{font-size:2.6rem;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.btn-trofeos::after{content:"";position:absolute;top:-30%;left:-60%;width:35%;height:160%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);transform:rotate(14deg);animation:spBrillo 3.2s ease-in-out infinite}
+.btn-trofeos:hover,.btn-trofeos:focus-visible{transform:translateY(-3px) scale(1.04);outline:none;box-shadow:0 0 0 5px rgba(255,229,138,.6),0 14px 30px rgba(0,0,0,.5)}
+@media(max-width:760px){.btn-trofeos{position:relative;top:auto;right:auto;width:100%;justify-content:center;margin:12px 0 4px;font-size:1.7rem;padding:12px 18px}}
+.tr-box{position:relative;width:min(1000px,97vw);max-height:93vh;display:flex;flex-direction:column;background:linear-gradient(170deg,#12233f,#0a1424);color:#f3ead0;border:2px solid #c8941c;border-radius:18px;box-shadow:0 14px 44px rgba(0,0,0,.65),inset 0 0 0 3px rgba(255,229,138,.12);overflow:hidden}
+.tr-box .close-btn{top:10px;right:10px;z-index:3}
+.tr-head{padding:16px 18px 12px;text-align:center;border-bottom:1px solid rgba(255,229,138,.3);background:radial-gradient(ellipse at 50% 0,rgba(255,229,138,.18),transparent 70%)}
+.tr-head h3{margin:0;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:2rem;letter-spacing:4px;text-transform:uppercase;color:#ffe58a;text-shadow:0 2px 10px rgba(240,180,41,.5)}
+.tr-head p{margin:2px 0 0;font-size:.78rem;opacity:.85}
+.tr-body{overflow-y:auto;padding:14px 14px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:14px}
+.tr-card{border-radius:14px;padding:12px 12px 10px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,229,138,.28);box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.tr-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.tr-ico{flex:0 0 auto;width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.8rem;background:radial-gradient(circle at 35% 30%,#ffe58a,#c8941c 70%);box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.tr-top b{display:block;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.3rem;letter-spacing:1.5px;text-transform:uppercase;color:#ffe58a;line-height:1.05}
+.tr-top small{display:block;font-size:.7rem;opacity:.8;margin-top:1px}
+.tr-fila{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:7px 9px;margin-top:5px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.28);color:inherit;font:inherit;cursor:pointer;transition:transform .12s,background .12s}
+.tr-fila:hover,.tr-fila:focus-visible{transform:translateX(3px);background:rgba(255,229,138,.16);outline:none}
+.tr-fila.oro{background:linear-gradient(90deg,rgba(255,215,0,.32),rgba(255,215,0,.08));border-color:rgba(255,215,0,.65)}
+.tr-fila.plata{background:linear-gradient(90deg,rgba(210,220,235,.26),rgba(210,220,235,.06));border-color:rgba(210,220,235,.55)}
+.tr-fila.bronce{background:linear-gradient(90deg,rgba(205,127,50,.3),rgba(205,127,50,.07));border-color:rgba(205,127,50,.6)}
+.tr-med{flex:0 0 auto;font-size:1.5rem;line-height:1}
+.tr-nom{flex:1;min-width:0}
+.tr-nom i{display:block;font-style:normal;font-size:.66rem;font-weight:700;opacity:.75;letter-spacing:.3px;text-transform:uppercase}
+.tr-nom span{display:block;font-weight:800;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr-val{flex:0 0 auto;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:1.4rem;color:#ffe58a}
+.tr-val small{font-size:.65rem;opacity:.8;margin-left:2px;font-family:"Barlow","Segoe UI",system-ui,sans-serif}
+.tr-vacio{padding:12px;text-align:center;font-size:.8rem;opacity:.75;border:1px dashed rgba(255,229,138,.4);border-radius:10px;margin-top:5px}
+.tr-pie{padding:8px 14px 12px;text-align:center;font-size:.7rem;opacity:.7}
+
+.tr-card{position:relative}
+.tr-prov{position:absolute;top:8px;right:10px;font-size:.6rem;font-weight:800;letter-spacing:.8px;padding:2px 8px;border-radius:999px;background:rgba(240,180,41,.18);border:1px solid rgba(240,180,41,.6);color:#ffe58a}
 </style>
 </head>
 <body>
 <main>
   <header class="hero">
+    <button type="button" class="btn-trofeos" id="btn-trofeos" onclick="abrirTrofeos()" aria-label="Ver los trofeos"><span class="ico">🏆</span><span>TROFEOS</span></button>
     <h1>&lt;&lt;&lt;MARADROGA&gt;&gt;&gt;</h1>
     <p class="sub" id="sub">Cargando…</p>
     <div class="countdown" id="countdown"></div>
@@ -573,6 +608,15 @@ td.name:hover .nm{text-decoration:underline}
     </div></div>
     <div class="flip-hint">👆 Toca la carta para girarla</div>
     <div class="card-stats-grid" id="card-info"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-trofeos" onclick="cerrarTrofeos()">
+  <div class="tr-box" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="tr-titulo">
+    <button class="close-btn" onclick="cerrarTrofeos()" aria-label="Cerrar">✕</button>
+    <div class="tr-head"><h3 id="tr-titulo">🏆 TROFEOS</h3><p id="tr-sub">Ganadores provisionales · los trofeos se entregan al final de la temporada</p></div>
+    <div class="tr-body" id="tr-body"></div>
+    <div class="tr-pie" id="tr-pie"></div>
   </div>
 </div>
 
@@ -2335,6 +2379,121 @@ function pintarEspeciales() {
   });
   cont.append(grid);
 }
+
+// ---------- TROFEOS (sobre el total de la temporada en curso) ----------
+// Aquí se ven los GANADORES PROVISIONALES: los trofeos se entregan al final de la temporada (y irán al palmarés de cada jugador).
+// Oro, plata y bronce = los 3 primeros de cada categoría (ENRACHADO: solo el primero). Empates: más puntos y, después, más partidos.
+// ONCE: veces que el jugador ha aparecido en el Once de la semana (semanas con partidos, incluida la en curso); en empate gana la media (OVR) de su carta.
+const TROFEOS = [
+  { k: "balon", e: "🏆", t: "Balón de Oro", crit: "Más puntos", campo: "puntos", u: "pts", noms: ["Balón de Oro", "Balón de Plata", "Balón de Bronce"], fmt: (v) => fmtPts(v) },
+  { k: "racha", e: "🔥", t: "Enrachado", crit: "Racha de victorias más alta", campo: "bestStreak", u: "seguidas", noms: ["Enrachado"] },
+  { k: "bota", e: "👟", t: "Bota", crit: "Máximo goleador", campo: "goals", u: "goles", noms: ["Bota de Oro", "Bota de Plata", "Bota de Bronce"] },
+  { k: "asist", e: "🅰️", t: "Asistente", crit: "Máximo asistente", campo: "assists", u: "asist.", noms: ["Asistente de Oro", "Asistente de Plata", "Asistente de Bronce"] },
+  { k: "guante", e: "🧤", t: "Guante", crit: "Mejor portero (más paradas)", campo: "saves", u: "paradas", noms: ["Guante de Oro", "Guante de Plata", "Guante de Bronce"] },
+  { k: "ladron", e: "🛡️", t: "Ladrón", crit: "Más robos", campo: "recoveries", u: "robos", noms: ["Ladrón de Oro", "Ladrón de Plata", "Ladrón de Bronce"] },
+  { k: "mvp", e: "⭐", t: "MVP", crit: "Más MVP conseguidos", campo: "mvp", u: "MVP", noms: ["MVP de Oro", "MVP de Plata", "MVP de Bronce"] },
+  { k: "ronaldinho", e: "🌀", t: "Ronaldinho", crit: "Mayor número de autopases", campo: "autopases", u: "autopases", noms: ["Ronaldinho Oro", "Ronaldinho Plata", "Ronaldinho Bronce"] },
+  { k: "elo", e: "📈", t: "ELO", crit: "Mayor ELO (a partir de 30 partidos)", campo: "elo", u: "ELO", noms: ["ELO Oro", "ELO Plata", "ELO Bronce"], minPJ: 30 },
+  { k: "once", e: "🌟", t: "Once", crit: "Más veces en el Once de la semana", campo: "once", u: "veces", noms: ["Once de Oro", "Once de Plata", "Once de Bronce"] }
+];
+const MEDALLAS = [{ c: "oro", m: "🥇" }, { c: "plata", m: "🥈" }, { c: "bronce", m: "🥉" }];
+let onceAparCache = { ref: null, len: -1, datos: null };
+
+// Totales de cada jugador (suma de todas sus modalidades, igual que la pestaña TOTAL). Si un mismo nombre tiene varias fichas se unen.
+function jugadoresParaTrofeos() {
+  const m = new Map();
+  Object.values(dbGlobal.jugadores || {}).forEach(j => {
+    if (!j || !j.name) return;
+    const r = { n: j.name, matches: 0, goals: 0, assists: 0, saves: 0, recoveries: 0, mvp: 0, autopases: 0, puntos: 0, bestStreak: 0, elo: 1000, wins: 0 };
+    let sElo = 0, nElo = 0;
+    Object.values(j.modalidades || {}).forEach(x => {
+      if (!x) return;
+      ["matches", "goals", "assists", "saves", "recoveries", "mvp", "autopases", "puntos", "wins"].forEach(k => { r[k] += (x[k] || 0); });
+      if ((x.bestStreak || 0) > r.bestStreak) r.bestStreak = x.bestStreak;
+      if (x.elo != null) { sElo += x.elo; nElo++; }
+    });
+    if (!r.matches && !r.goals && !r.wins) return;
+    r.elo = nElo ? Math.round(sElo / nElo) : 1000;
+    r.puntos = Math.round(r.puntos * 100) / 100;
+    const a = m.get(j.name);
+    if (!a) { r._pjElo = r.matches; m.set(j.name, r); return; }
+    ["matches", "goals", "assists", "saves", "recoveries", "mvp", "autopases", "puntos", "wins"].forEach(k => { a[k] += r[k]; });
+    if (r.bestStreak > a.bestStreak) a.bestStreak = r.bestStreak;
+    if (r.matches > (a._pjElo || 0)) { a.elo = r.elo; a._pjElo = r.matches; }
+  });
+  return [...m.values()];
+}
+
+// Veces que cada jugador ha entrado en el Once de la semana (siempre sobre la temporada en curso)
+function aparicionesOnce() {
+  const hist = dbGlobal.partidaHistorial || [];
+  if (onceAparCache.ref === hist && onceAparCache.len === hist.length && onceAparCache.datos) return onceAparCache.datos;
+  const guardado = tiempoFiltro;
+  const cuenta = {};
+  try {
+    tiempoFiltro = "temp1";
+    const partidos = partidosParaOnce();
+    const conPartidos = new Set(partidos.map(p => lunesDe(diaClave(p.timestamp))));
+    semanasOnce(partidos).filter(w => conPartidos.has(w)).forEach(w => {
+      calcularOnce(partidos, w).forEach(sl => { if (sl.f && sl.f.n) cuenta[sl.f.n] = (cuenta[sl.f.n] || 0) + 1; });
+    });
+  } catch (e) { console.warn("No se pudo calcular el Once de Oro:", e); }
+  finally { tiempoFiltro = guardado; }
+  onceAparCache = { ref: hist, len: hist.length, datos: cuenta };
+  return cuenta;
+}
+
+function calcularTrofeos() {
+  const jug = jugadoresParaTrofeos();
+  const once = aparicionesOnce();
+  const ovrDe = (n) => { try { const v = vistaPorNombre(n); return v ? v.ovr : 0; } catch (e) { return 0; } };
+  return TROFEOS.map(t => {
+    let lista = jug.map(j => ({ n: j.n, v: t.campo === "once" ? (once[j.n] || 0) : j[t.campo], puntos: j.puntos, pj: j.matches }));
+    if (t.minPJ) lista = lista.filter(x => x.pj >= t.minPJ);
+    lista = lista.filter(x => x.v > 0);
+    lista.sort((a, b) => b.v - a.v || (t.campo === "once" ? 0 : b.puntos - a.puntos) || b.pj - a.pj || a.n.localeCompare(b.n));
+    if (t.campo === "once") {   // desempate: la media (OVR) de su carta
+      const cache = {};
+      const o = (n) => (cache[n] = cache[n] != null ? cache[n] : ovrDe(n));
+      lista.sort((a, b) => b.v - a.v || o(b.n) - o(a.n) || b.puntos - a.puntos || a.n.localeCompare(b.n));
+    }
+    return { t, top: lista.slice(0, t.noms.length) };
+  });
+}
+
+function cerrarTrofeos() { $("modal-trofeos").classList.remove("active"); }
+function abrirTrofeos() {
+  pintarTrofeos();
+  $("modal-trofeos").classList.add("active");
+}
+function pintarTrofeos() {
+  const body = $("tr-body"); body.textContent = "";
+  if (cargando) { body.append(el("div", "tr-vacio", "Cargando…")); return; }
+  calcularTrofeos().forEach(({ t, top }) => {
+    const card = el("div", "tr-card");
+    card.append(el("div", "tr-prov", "⏳ PROVISIONAL"));
+    const cab = el("div", "tr-top");
+    const tx = el("div"); tx.append(el("b", null, t.t), el("small", null, t.crit));
+    cab.append(el("div", "tr-ico", t.e), tx);
+    card.append(cab);
+    if (!top.length) card.append(el("div", "tr-vacio", "Todavía nadie"));
+    top.forEach((x, i) => {
+      const b = el("button", "tr-fila " + MEDALLAS[i].c);
+      b.type = "button";
+      const nom = el("div", "tr-nom"); nom.append(el("i", null, t.noms[i]), el("span", null, x.n));
+      const val = el("div", "tr-val", t.fmt ? t.fmt(x.v) : String(x.v)); val.append(el("small", null, t.u));
+      b.append(el("div", "tr-med", MEDALLAS[i].m), nom, val);
+      b.setAttribute("aria-label", `${t.noms[i]}: ${x.n}, ${t.fmt ? t.fmt(x.v) : x.v} ${t.u}`);
+      b.addEventListener("click", () => { const v = vistaPorNombre(x.n); if (v) { cerrarTrofeos(); abrirCarta(v); } });
+      card.append(b);
+    });
+    body.append(card);
+  });
+  const fin = temporadaFin ? new Date(temporadaFin).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" }) : "";
+  $("tr-sub").textContent = `Ganadores provisionales de la Temporada ${temporadaNum} · los trofeos se entregan al final de la temporada${fin ? " (" + fin + ")" : ""} y pasarán al palmarés de cada jugador`;
+  $("tr-pie").textContent = "Toca un jugador para ver su carta · ONCE: cuenta las semanas con partidos (incluida la actual); en empate gana la media de la carta.";
+}
+
 
 // ---------- ONCE DE LA SEMANA ----------
 // Semanas naturales (lunes a domingo, hora de España). La carta de cada jugador se calcula igual que la carta normal
