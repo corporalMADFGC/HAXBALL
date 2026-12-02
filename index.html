@@ -286,6 +286,37 @@ td.name:hover .nm{text-decoration:underline}
 .vtabs button{font-size:.8rem;font-weight:700;padding:5px 16px;border:1px solid rgba(255,255,255,.45);background:rgba(0,0,0,.35);color:#fff;border-radius:999px;cursor:pointer}
 .vtabs button[aria-selected=true]{background:#f0b429;border-color:#f0b429;color:#111}
 .pts-head .vtabs{justify-content:flex-start;margin:10px 0 0}
+
+/* ÁLBUM DE FOTOS / CROMOS DE CARTAS ESPECIALES EN EL PERFIL */
+.album-box{position:relative;width:min(760px,96vw);max-height:92vh;display:flex;flex-direction:column;background:linear-gradient(165deg,#18120b 0%,#261c10 45%,#120d08 100%);color:#f7ecd5;border:2px solid #b07800;border-radius:16px;box-shadow:0 16px 44px rgba(0,0,0,.7);overflow:hidden}
+.album-box .close-btn{top:10px;right:10px;z-index:3}
+.album-head{padding:16px 18px 12px;background:linear-gradient(135deg,#3d290c,#1f1507);border-bottom:1px solid rgba(240,180,41,.35)}
+.album-head h3{margin:0 40px 2px 0;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.7rem;line-height:1.1;text-transform:uppercase;letter-spacing:.6px;color:#f7d774}
+.album-head .per{font-size:.76rem;color:#d6c39c;letter-spacing:.4px}
+.album-head .vtabs{justify-content:flex-start;margin:10px 0 0}
+.album-prog{display:flex;align-items:center;gap:12px;padding:10px 16px;background:rgba(0,0,0,.35);border-bottom:1px solid rgba(240,180,41,.2)}
+.album-prog-bar{flex:1;height:10px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;border:1px solid rgba(240,180,41,.3)}
+.album-prog-bar i{display:block;height:100%;background:linear-gradient(90deg,#f0b429,#ffe28a);transition:width .35s ease}
+.album-prog b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.15rem;color:#f7d774;white-space:nowrap}
+.album-body{padding:14px 16px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+.album-sec{background:rgba(255,248,230,.04);border:1px solid rgba(240,180,41,.22);border-radius:14px;padding:12px}
+.album-sec-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;padding-bottom:6px;border-bottom:1px dashed rgba(240,180,41,.28);font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.2rem;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#f7d774}
+.album-sec-h small{font-family:"Barlow","Segoe UI",system-ui,sans-serif;font-size:.72rem;font-weight:700;color:#cbb894;text-transform:none;letter-spacing:0}
+.album-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px;justify-items:center}
+.album-slot{position:relative;width:168px;padding:8px 8px 10px;border-radius:10px;background:#f4efe4;color:#2c2215;box-shadow:0 6px 16px rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;gap:6px;transform:rotate(var(--rot,0deg));transition:transform .18s ease,box-shadow .18s ease}
+.album-slot:hover{transform:rotate(0deg) scale(1.04);box-shadow:0 10px 24px rgba(0,0,0,.65);z-index:2}
+.album-slot::before{content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:48px;height:13px;background:rgba(240,180,41,.55);border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.album-slot .sp-wrap{transform:scale(.78);transform-origin:top center;margin-bottom:-56px}
+.album-slot .sp-wrap:hover{transform:scale(.81)}
+.album-caption{width:100%;text-align:center;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:.9rem;line-height:1.15;color:#2c2215;border-top:1px solid rgba(44,34,21,.15);padding-top:5px}
+.album-caption small{display:block;font-family:"Barlow","Segoe UI",system-ui,sans-serif;font-size:.66rem;font-weight:700;color:#6e5a3c;margin-top:1px}
+.album-slot.locked{background:rgba(255,255,255,.04);border:2px dashed rgba(240,180,41,.28);box-shadow:none;color:#cbb894;min-height:238px;justify-content:center;transform:none}
+.album-slot.locked:hover{transform:none;box-shadow:none}
+.album-slot.locked::before{background:rgba(255,255,255,.12)}
+.album-lock-ico{font-size:2rem;opacity:.55}
+.album-lock-pos{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.15rem;font-weight:800;letter-spacing:1px;color:#f7d774;opacity:.75}
+.album-lock-sub{font-size:.7rem;text-align:center;opacity:.7;padding:0 6px}
+
 /* VENTANA DE PUNTOS POR PARTIDO (estilo Mister) */
 .pl.clicable{cursor:pointer}
 .pl.clicable:hover{background:var(--soft)}
@@ -368,6 +399,7 @@ td.name:hover .nm{text-decoration:underline}
 #modal-once-partidos{z-index:1200}
 #modal-once-detalle{z-index:1300}
 #modal-pts{z-index:1400}
+#modal-album{z-index:1400}
 .od-box{position:relative;width:min(560px,96vw);max-height:94vh;overflow-y:auto;border-radius:14px;padding-top:0}
 .od-box .close-btn{top:8px;right:8px;z-index:3}
 .od-cap{color:#f0b429;font-size:.74rem;font-weight:800;letter-spacing:.6px;text-transform:uppercase;text-align:center;padding:10px 40px 8px;background:#0d1624}
@@ -509,7 +541,7 @@ td.name:hover .nm{text-decoration:underline}
 <div class="modal-overlay" id="modal" onclick="$('modal').classList.remove('active')">
   <div style="position:relative" onclick="event.stopPropagation()">
     <button class="close-btn" onclick="$('modal').classList.remove('active')">✕</button>
-    <div class="vtabs"><button type="button" aria-selected="true">💎 Perfil</button><button type="button" aria-selected="false" onclick="verPuntos()">📊 Puntos</button></div>
+    <div class="vtabs"><button type="button" aria-selected="true">💎 Perfil</button><button type="button" aria-selected="false" onclick="verPuntos()">📊 Puntos</button><button type="button" aria-selected="false" onclick="verAlbum()">📖 Álbum</button></div>
     <div class="flip-scene" id="flip-main" tabindex="0" role="button" aria-label="Girar la carta para ver los partidos"><div class="flip-card">
     <div class="fifa-card">
       <div class="fifa-inner">
@@ -548,7 +580,7 @@ td.name:hover .nm{text-decoration:underline}
     <div class="pts-head">
       <h3 id="pts-nombre">JUGADOR</h3>
       <div class="per" id="pts-periodo"></div>
-      <div class="vtabs"><button type="button" aria-selected="false" onclick="verPerfil()">💎 Perfil</button><button type="button" aria-selected="true">📊 Puntos</button></div>
+      <div class="vtabs"><button type="button" aria-selected="false" onclick="verPerfil()">💎 Perfil</button><button type="button" aria-selected="true">📊 Puntos</button><button type="button" aria-selected="false" onclick="verAlbum()">📖 Álbum</button></div>
     </div>
     <div class="pts-resumen" id="pts-resumen"></div>
     <div class="pts-leyenda">
@@ -558,6 +590,22 @@ td.name:hover .nm{text-decoration:underline}
     </div>
     <div class="pts-chart-wrap" id="pts-chart-wrap"><div class="pts-chart" id="pts-chart"></div></div>
     <div class="pts-detalle" id="pts-detalle"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-album" onclick="cerrarAlbum()">
+  <div class="album-box" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="album-nombre">
+    <button class="close-btn" onclick="cerrarAlbum()" aria-label="Cerrar">✕</button>
+    <div class="album-head">
+      <h3 id="album-nombre">ÁLBUM DE JUGADOR</h3>
+      <div class="per" id="album-sub">Colección histórica de cartas especiales ganadas</div>
+      <div class="vtabs"><button type="button" aria-selected="false" onclick="verPerfil()">💎 Perfil</button><button type="button" aria-selected="false" onclick="verPuntos()">📊 Puntos</button><button type="button" aria-selected="true">📖 Álbum</button></div>
+    </div>
+    <div class="album-prog">
+      <div class="album-prog-bar"><i id="album-bar-fill" style="width:0%"></i></div>
+      <b id="album-count">0 / 12 cromos</b>
+    </div>
+    <div class="album-body" id="album-body"></div>
   </div>
 </div>
 
@@ -1442,9 +1490,161 @@ function verPerfil() {
   if (!nombre) return;
   const v = vistaPorNombre(nombre);
   cerrarPuntos();
+  cerrarAlbum();
   if (v) abrirCarta(v);
 }
-function verPuntos() { $("modal").classList.remove("active"); abrirPuntosJugador(nombreActual); }
+function verPuntos() { $("modal").classList.remove("active"); cerrarAlbum(); abrirPuntosJugador(nombreActual); }
+function verAlbum() { $("modal").classList.remove("active"); cerrarPuntos(); abrirAlbumJugador(nombreActual); }
+function cerrarAlbum() { $("modal-album").classList.remove("active"); }
+
+// ---------- ÁLBUM DE CARTAS ESPECIALES DEL JUGADOR ----------
+const ALBUM_STORAGE_KEY = "maradroga_album_especiales_v1";
+
+function cargarAlbumPersistente() {
+  try {
+    return JSON.parse(localStorage.getItem(ALBUM_STORAGE_KEY) || "{}");
+  } catch (e) {
+    return {};
+  }
+}
+
+function guardarAlbumPersistente(reg) {
+  try {
+    localStorage.setItem(ALBUM_STORAGE_KEY, JSON.stringify(reg));
+  } catch (e) {}
+}
+
+// Sincroniza todas las cartas especiales ganadas en el historial con un registro permanente en localStorage
+// para que, aunque se reinicie la temporada o se limpien partidos antiguos, las cartas ganadas queden guardadas para siempre.
+function obtenerCartasJugadorAlbum(nombre) {
+  const actuales = listaEspeciales();
+  const registro = cargarAlbumPersistente();
+  if (!registro[nombre]) registro[nombre] = {};
+  let huboCambios = false;
+
+  ESP_TIPOS.forEach(tipo => {
+    ESP_POS.forEach(pos => {
+      const clave = `${tipo.k}|${pos.k}`;
+      const encontrada = (actuales[tipo.k][pos.k] || []).find(it => it.nombre === nombre);
+      if (encontrada && !registro[nombre][clave]) {
+        registro[nombre][clave] = {
+          nombre: encontrada.nombre,
+          avatar: encontrada.avatar,
+          w: encontrada.w,
+          media: encontrada.media,
+          ts: encontrada.ts,
+          temporada: temporadaNum,
+          ventana: (encontrada.ventana || []).map(v => ({
+            ts: v.ts,
+            esMvp: v.esMvp,
+            gano: v.gano,
+            x: v.x,
+            p: v.p ? { modalidad: v.p.modalidad, marcador: v.p.marcador } : null
+          }))
+        };
+        huboCambios = true;
+      }
+    });
+  });
+
+  if (huboCambios) guardarAlbumPersistente(registro);
+  return registro[nombre] || {};
+}
+
+function abrirAlbumJugador(nombre) {
+  if (!nombre) return;
+  pedirPartidos();
+  nombreActual = nombre;
+  const albumJug = obtenerCartasJugadorAlbum(nombre);
+  const totalSlots = ESP_TIPOS.length * ESP_POS.length;
+  const desbloqueadas = Object.keys(albumJug).length;
+
+  $("album-nombre").textContent = `📖 ÁLBUM DE ${nombre.toUpperCase()}`;
+  $("album-sub").textContent = desbloqueadas
+    ? `Colección permanente · ${desbloqueadas} carta${desbloqueadas === 1 ? "" : "s"} especial${desbloqueadas === 1 ? "" : "es"} conseguida${desbloqueadas === 1 ? "" : "s"}`
+    : "Colección permanente · Aún no ha desbloqueado cartas especiales";
+  $("album-bar-fill").style.width = `${Math.round((desbloqueadas / totalSlots) * 100)}%`;
+  $("album-count").textContent = `${desbloqueadas} / ${totalSlots} cromos`;
+
+  const body = $("album-body");
+  body.textContent = "";
+
+  const rotaciones = ["-1.4deg", "1.1deg", "-0.8deg", "1.5deg"];
+
+  ESP_TIPOS.forEach(tipo => {
+    const sec = el("div", "album-sec");
+    const ganadasTipo = ESP_POS.filter(pos => albumJug[`${tipo.k}|${pos.k}`]).length;
+    const head = el("div", "album-sec-h");
+    head.append(
+      el("span", null, `${tipo.e} ${tipo.t} (${tipo.texto})`),
+      el("small", null, `${ganadasTipo} / ${ESP_POS.length} desbloqueadas`)
+    );
+    sec.append(head);
+
+    const grid = el("div", "album-grid");
+    ESP_POS.forEach((pos, idx) => {
+      const clave = `${tipo.k}|${pos.k}`;
+      const item = albumJug[clave];
+      const slot = el("div", "album-slot" + (item ? "" : " locked"));
+
+      if (item) {
+        slot.style.setProperty("--rot", rotaciones[idx % rotaciones.length]);
+        const btn = el("div", "sp-wrap");
+        btn.tabIndex = 0;
+        btn.setAttribute("role", "button");
+        btn.setAttribute("aria-label", `Ver cromo ${tipo.t} ${pos.s} de ${nombre}`);
+        const card = el("div", "sp-card t-" + tipo.k);
+        const inn = el("div", "sp-in");
+        inn.append(el("div", "sp-mark", tipo.marca));
+        const top = el("div", "sp-top");
+        const left = el("div", "sp-left");
+        left.append(
+          el("div", "sp-ovr", String(Math.round(item.media))),
+          el("div", "sp-pos", pos.s),
+          el("div", "sp-sep"),
+          el("div", "sp-av", item.avatar || nombre.substring(0, 2).toUpperCase()),
+          el("div", "sp-tipo", tipo.k.toUpperCase())
+        );
+        top.append(left);
+        inn.append(top, el("h4", "sp-name", item.nombre));
+        const st = el("div", "sp-stats");
+        pos.attrs.forEach((k, i) => {
+          const sp = el("span", null, pos.lbl[i]);
+          sp.prepend(el("b", null, String(item.w[k])));
+          st.append(sp);
+        });
+        inn.append(st);
+        card.append(inn);
+        btn.append(card);
+
+        const abrirDetalle = () => {
+          cerrarAlbum();
+          abrirCartaEspecial(tipo, pos, item);
+        };
+        btn.addEventListener("click", abrirDetalle);
+        btn.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirDetalle(); }
+        });
+
+        const cap = el("div", "album-caption", `${pos.e} ${pos.t} (${pos.s})`);
+        cap.append(el("small", null, `📅 ${fmtFechaEsp(item.ts)} · Temp. ${item.temporada || temporadaNum}`));
+        slot.append(btn, cap);
+      } else {
+        slot.append(
+          el("div", "album-lock-ico", "🔒"),
+          el("div", "album-lock-pos", `${pos.e} ${pos.s}`),
+          el("div", "album-lock-sub", `Hueco vacío · Media ${tipo.texto} en ${pos.nombre}`)
+        );
+      }
+      grid.append(slot);
+    });
+
+    sec.append(grid);
+    body.append(sec);
+  });
+
+  $("modal-album").classList.add("active");
+}
 
 function abrirCarta(p) {
   nombreActual = p.name;
@@ -1672,7 +1872,7 @@ function abrirPuntosJugador(nombre) {
   $("modal-pts").classList.add("active");
   const wrap = $("pts-chart-wrap"); wrap.scrollLeft = wrap.scrollWidth;     // empieza viendo el último partido
 }
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") { cerrarPartidoLiga(); cerrarPuntos(); $("modal").classList.remove("active"); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { cerrarPartidoLiga(); cerrarPuntos(); cerrarAlbum(); $("modal").classList.remove("active"); } });
 
 // Tarjeta de un partido con los puntos de todos los jugadores (se usa en la pestaña Partidos y en el Once de la semana)
 function crearTarjetaPartido(partido) {
@@ -2393,6 +2593,7 @@ function onceIr(d) {
 document.addEventListener("keydown", (e) => {
   if (!$("modal-once").classList.contains("active")) return;
   if ($("modal-pts").classList.contains("active")) return;
+  if ($("modal-album").classList.contains("active")) return;
   if ($("modal-once-detalle").classList.contains("active")) { if (e.key === "Escape") cerrarDetalleOnce(); return; }
   if ($("modal-once-partidos").classList.contains("active")) { if (e.key === "Escape") cerrarPartidosOnce(); return; }
   if ($("modal-once-carta").classList.contains("active")) { if (e.key === "Escape") cerrarCartaOnce(); return; }
