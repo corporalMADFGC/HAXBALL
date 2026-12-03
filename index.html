@@ -2382,11 +2382,11 @@ function pintarEspeciales() {
 
 // ---------- TROFEOS (sobre el total de la temporada en curso) ----------
 // Aquí se ven los GANADORES PROVISIONALES: los trofeos se entregan al final de la temporada (y irán al palmarés de cada jugador).
-// Oro, plata y bronce = los 3 primeros de cada categoría (ENRACHADO: solo el primero). Empates: más puntos y, después, más partidos.
+// Oro, plata y bronce = los 3 primeros de cada categoría. Empates: más puntos y, después, más partidos.
 // ONCE: veces que el jugador ha aparecido en el Once de la semana (semanas con partidos, incluida la en curso); en empate gana la media (OVR) de su carta.
 const TROFEOS = [
   { k: "balon", e: "🏆", t: "Balón de Oro", crit: "Más puntos", campo: "puntos", u: "pts", noms: ["Balón de Oro", "Balón de Plata", "Balón de Bronce"], fmt: (v) => fmtPts(v) },
-  { k: "racha", e: "🔥", t: "Enrachado", crit: "Racha de victorias más alta", campo: "bestStreak", u: "seguidas", noms: ["Enrachado"] },
+  { k: "racha", e: "🔥", t: "Enrachado", crit: "Racha de victorias más alta", campo: "bestStreak", u: "seguidas", noms: ["Enrachado de Oro", "Enrachado de Plata", "Enrachado de Bronce"] },
   { k: "bota", e: "👟", t: "Bota", crit: "Máximo goleador", campo: "goals", u: "goles", noms: ["Bota de Oro", "Bota de Plata", "Bota de Bronce"] },
   { k: "asist", e: "🅰️", t: "Asistente", crit: "Máximo asistente", campo: "assists", u: "asist.", noms: ["Asistente de Oro", "Asistente de Plata", "Asistente de Bronce"] },
   { k: "guante", e: "🧤", t: "Guante", crit: "Mejor portero (más paradas)", campo: "saves", u: "paradas", noms: ["Guante de Oro", "Guante de Plata", "Guante de Bronce"] },
@@ -2399,12 +2399,13 @@ const TROFEOS = [
 const MEDALLAS = [{ c: "oro", m: "🥇" }, { c: "plata", m: "🥈" }, { c: "bronce", m: "🥉" }];
 let onceAparCache = { ref: null, len: -1, datos: null };
 
-// Totales de cada jugador (suma de todas sus modalidades, igual que la pestaña TOTAL). Si un mismo nombre tiene varias fichas se unen.
+// Totales de cada jugador (suma de todas sus modalidades, igual que la pestaña TOTAL). UNA entrada por ficha: no se unen fichas
+// por nombre, porque hay muchos jugadores distintos con el mismo nick (la unión de un mismo jugador ya la hace el bot).
 function jugadoresParaTrofeos() {
-  const m = new Map();
+  const out = [];
   Object.values(dbGlobal.jugadores || {}).forEach(j => {
     if (!j || !j.name) return;
-    const r = { n: j.name, matches: 0, goals: 0, assists: 0, saves: 0, recoveries: 0, mvp: 0, autopases: 0, puntos: 0, bestStreak: 0, elo: 1000, wins: 0 };
+    const r = { n: j.name, ficha: j, matches: 0, goals: 0, assists: 0, saves: 0, recoveries: 0, mvp: 0, autopases: 0, puntos: 0, bestStreak: 0, elo: 1000, wins: 0 };
     let sElo = 0, nElo = 0;
     Object.values(j.modalidades || {}).forEach(x => {
       if (!x) return;
@@ -2415,13 +2416,9 @@ function jugadoresParaTrofeos() {
     if (!r.matches && !r.goals && !r.wins) return;
     r.elo = nElo ? Math.round(sElo / nElo) : 1000;
     r.puntos = Math.round(r.puntos * 100) / 100;
-    const a = m.get(j.name);
-    if (!a) { r._pjElo = r.matches; m.set(j.name, r); return; }
-    ["matches", "goals", "assists", "saves", "recoveries", "mvp", "autopases", "puntos", "wins"].forEach(k => { a[k] += r[k]; });
-    if (r.bestStreak > a.bestStreak) a.bestStreak = r.bestStreak;
-    if (r.matches > (a._pjElo || 0)) { a.elo = r.elo; a._pjElo = r.matches; }
+    out.push(r);
   });
-  return [...m.values()];
+  return out;
 }
 
 // Veces que cada jugador ha entrado en el Once de la semana (siempre sobre la temporada en curso)
@@ -2446,16 +2443,22 @@ function aparicionesOnce() {
 function calcularTrofeos() {
   const jug = jugadoresParaTrofeos();
   const once = aparicionesOnce();
-  const ovrDe = (n) => { try { const v = vistaPorNombre(n); return v ? v.ovr : 0; } catch (e) { return 0; } };
+  // El Once se cuenta por nombre (así lo guarda el historial): si varios jugadores comparten nick no se puede saber de quién es cada aparición,
+  // así que esos nicks no entran en el Once de Oro.
+  const repetidos = {};
+  jug.forEach(j => { repetidos[j.n] = (repetidos[j.n] || 0) + 1; });
+  const ovrDe = (j) => { try { const v = obtenerVistaJugador(j.ficha, "total"); return v ? v.ovr : 0; } catch (e) { return 0; } };
   return TROFEOS.map(t => {
-    let lista = jug.map(j => ({ n: j.n, v: t.campo === "once" ? (once[j.n] || 0) : j[t.campo], puntos: j.puntos, pj: j.matches }));
+    let lista = jug.map(j => ({ n: j.n, ficha: j.ficha, j, pj: j.matches, puntos: j.puntos,
+      v: t.campo === "once" ? (repetidos[j.n] === 1 ? (once[j.n] || 0) : 0) : j[t.campo] }));
     if (t.minPJ) lista = lista.filter(x => x.pj >= t.minPJ);
     lista = lista.filter(x => x.v > 0);
-    lista.sort((a, b) => b.v - a.v || (t.campo === "once" ? 0 : b.puntos - a.puntos) || b.pj - a.pj || a.n.localeCompare(b.n));
     if (t.campo === "once") {   // desempate: la media (OVR) de su carta
-      const cache = {};
-      const o = (n) => (cache[n] = cache[n] != null ? cache[n] : ovrDe(n));
-      lista.sort((a, b) => b.v - a.v || o(b.n) - o(a.n) || b.puntos - a.puntos || a.n.localeCompare(b.n));
+      const cache = new Map();
+      const o = (x) => { if (!cache.has(x)) cache.set(x, ovrDe(x.j)); return cache.get(x); };
+      lista.sort((a, b) => b.v - a.v || o(b) - o(a) || b.puntos - a.puntos || a.n.localeCompare(b.n));
+    } else {
+      lista.sort((a, b) => b.v - a.v || b.puntos - a.puntos || b.pj - a.pj || a.n.localeCompare(b.n));
     }
     return { t, top: lista.slice(0, t.noms.length) };
   });
@@ -2484,7 +2487,8 @@ function pintarTrofeos() {
       const val = el("div", "tr-val", t.fmt ? t.fmt(x.v) : String(x.v)); val.append(el("small", null, t.u));
       b.append(el("div", "tr-med", MEDALLAS[i].m), nom, val);
       b.setAttribute("aria-label", `${t.noms[i]}: ${x.n}, ${t.fmt ? t.fmt(x.v) : x.v} ${t.u}`);
-      b.addEventListener("click", () => { const v = vistaPorNombre(x.n); if (v) { cerrarTrofeos(); abrirCarta(v); } });
+      b.addEventListener("click", () => { const v0 = obtenerVistaJugador(x.ficha, "total"); const v = v0 ? derivar(v0) : vistaPorNombre(x.n); if (v) { cerrarTrofeos(); abrirCarta(v); } });
+      b.title = `${x.n} · ${x.pj} partido${x.pj === 1 ? "" : "s"}`;
       card.append(b);
     });
     body.append(card);
