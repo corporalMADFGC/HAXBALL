@@ -162,6 +162,10 @@ table.lg-t{min-width:640px;font-size:.9rem;border-collapse:collapse;width:100%}
 .lgj-logro>span{flex:0 0 36px;text-align:center}.lgj-logro .lg-esc{width:32px;height:32px;font-size:.65rem}
 .lgj-logro.no{border-color:var(--line);background:var(--soft)}.lgj-logro.no>span{filter:grayscale(1);opacity:.5}
 .lgj-logro>span:has(.lgj-logo){flex-basis:48px}.lgj-logo{display:block;width:48px;height:48px;object-fit:contain}
+.lgj-eqb{display:inline-flex;padding:3px;border:2px solid transparent;border-radius:50%;background:none;cursor:pointer}
+.lgj-eqb:hover,.lgj-eqb:focus-visible{border-color:var(--line)}.lgj-eqb[aria-pressed="true"]{border-color:#f0b429;background:rgba(240,180,41,.18)}
+.lgj-filtro{flex:0 0 auto;display:flex;align-items:center;gap:8px;width:100%;padding:9px 16px;border:0;border-bottom:1px solid var(--line);background:rgba(240,180,41,.16);color:inherit;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;text-align:left}
+.lgj-filtro .lg-esc{width:22px;height:22px}.lgj-filtro b{margin-left:auto;font-size:.75rem}
 .lgj-cuenta{padding:12px 14px 0;font-weight:800;font-size:.85rem}
 .lgj-faltan summary{cursor:pointer;padding:12px 14px;font-weight:700;color:var(--mut)}
 .lgj-faltan h4{margin:6px 0 0;font-size:.7rem;text-transform:uppercase;letter-spacing:.6px;color:var(--mut)}
@@ -1206,7 +1210,7 @@ function pintarLigaGoleadores(cont) {
   cont.append(grid);
 }
 // ---------- Perfil de un jugador en La Liga (Estadísticas · Logros) ----------
-let lgjNombre = null, lgjTab = "stats", lgjFaltan = false;
+let lgjNombre = null, lgjTab = "stats", lgjFaltan = false, lgjEq = null;   // lgjEq: equipo filtrado en Estadísticas (null = todos)
 // ---------- Logros de La Liga ----------
 // Máximo de una racha de jornadas consecutivas (lista de números de jornada)
 function ligaRacha(js) {
@@ -1375,7 +1379,7 @@ function ligaDatosJugador(nombre) {
   return { filas, pts, goles, publicado };
 }
 function abrirJugadorLiga(nombre) {
-  lgjNombre = nombre; lgjTab = "stats";
+  lgjNombre = nombre; lgjTab = "stats"; lgjEq = null;
   pintarJugadorLiga();
   $("modal-lgj").classList.add("active");
 }
@@ -1397,22 +1401,39 @@ function pintarJugadorLiga() {
   txt.append(el("h3", null, lgjNombre), el("small", null, "Perfil en La Liga"), tabs);
   tit.append(txt); cuerpo.append(tit);
   const lista = el("div", "lgj-scroll"); lista.dataset.vista = lgjNombre + lgjTab;
+  if (lgjEq && !d.filas.some(f => f.eqs.includes(lgjEq))) lgjEq = null;
 
   if (lgjTab === "stats") {
     const fila = (cls, a, b, c) => { const f = el("div", "lgj-fila " + cls); f.append(a, el("span", null, b), el("span", null, c)); return f; };
     cuerpo.append(fila("lgj-cab", el("span", null, "Jornada"), "Goles", "Puntos"));
+    if (lgjEq) {
+      const av = el("button", "lgj-filtro"); av.type = "button";
+      av.append(ligaEscudo(lgjEq), el("span", null, `Solo ${ligaEq(lgjEq).n}`), el("b", null, "✕ Ver todos"));
+      av.addEventListener("click", () => { lgjEq = null; pintarJugadorLiga(); });
+      cuerpo.append(av);
+    }
+    let totPts = 0, totGoles = 0;
     d.filas.forEach(x => {
-      const jugo = x.eqs.length > 0, j = el("div", "lgj-jor");
+      const eqs = lgjEq ? x.eqs.filter(k => k === lgjEq) : x.eqs;
+      const v = lgjEq ? (x.porEq && x.porEq[lgjEq]) || { pts: 0, goles: 0 } : x;
+      const jugo = eqs.length > 0, j = el("div", "lgj-jor");
+      totPts += v.pts; totGoles += v.goles;
       j.append(el("span", null, "Jornada " + x.j));
-      x.eqs.forEach(k => { const e = ligaEscudo(k); e.title = ligaEq(k).n; j.append(e); });
+      eqs.forEach(k => {
+        const b = el("button", "lgj-eqb"); b.type = "button"; b.append(ligaEscudo(k));
+        b.title = lgjEq ? "Ver todos los equipos" : `Ver solo ${ligaEq(k).n}`;
+        b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", String(lgjEq === k));
+        b.addEventListener("click", () => { lgjEq = lgjEq === k ? null : k; pintarJugadorLiga(); });
+        j.append(b);
+      });
       if (x.enJuego) j.append(el("small", null, "en juego"));
-      lista.append(fila(jugo ? "" : "vacia", j, jugo ? `${x.goles} ⚽` : "–", jugo ? `${Math.round(x.pts)} pts` : "–"));
+      lista.append(fila(jugo ? "" : "vacia", j, jugo ? `${v.goles} ⚽` : "–", jugo ? `${Math.round(v.pts)} pts` : "–"));
     });
     if (!d.filas.length) lista.append(el("div", "lgj-vacio", "Todavía no hay jornadas."));
     cuerpo.append(lista);
-    if (Math.round(d.publicado) > Math.round(d.pts))
+    if (!lgjEq && Math.round(d.publicado) > Math.round(d.pts))
       cuerpo.append(el("p", "lgj-nota", `El total acumulado del bot es ${Math.round(d.publicado)} pts: hay puntos sin detalle por jornada.`));
-    cuerpo.append(fila("lgj-total", el("span", null, "TOTAL"), `${d.goles} ⚽`, `${Math.round(d.pts)} pts`));
+    cuerpo.append(fila("lgj-total", el("span", null, "TOTAL"), `${totGoles} ⚽`, `${Math.round(totPts)} pts`));
   } else {
     const todos = ligaLogrosJugador(lgjNombre, d), ganados = todos.filter(l => l.ok), faltan = todos.filter(l => !l.ok);
     lista.append(el("div", "lgj-cuenta", `${ganados.length} de ${todos.length} logros desbloqueados`));
