@@ -137,6 +137,30 @@ table.lg-t{min-width:640px;font-size:.9rem;border-collapse:collapse;width:100%}
 .lg-cmdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin-top:10px}.lg-cmd{display:flex;align-items:center;gap:8px;font-size:.85rem}
 @media(max-width:560px){.lg-match{grid-template-columns:1fr auto 1fr;padding:8px}.lg-lado span:last-child{font-size:.78rem;white-space:normal}.lg-nav b{min-width:0}}
 
+/* PERFIL DE JUGADOR EN LA LIGA */
+#modal-lgj{z-index:1500}
+.lg-pj{cursor:pointer;outline:none;transition:background .12s}
+.lg-pj:hover,.lg-pj:focus-visible{background:color-mix(in srgb,var(--blue) 14%,transparent)!important}
+.lgj-box{height:min(640px,92vh);height:min(640px,92dvh)}
+.lgj-box .lgm-tit .vtabs{justify-content:flex-start;margin:8px 0 0}
+#lgj-cuerpo{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+.lgj-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.lgj-fila{display:grid;grid-template-columns:minmax(0,1fr) 62px 80px;gap:8px;align-items:center;padding:9px 16px;border-bottom:1px solid var(--line);font-size:.88rem;text-align:right}
+.lgj-fila>:first-child{text-align:left}
+.lgj-cab{flex:0 0 auto;background:var(--soft);color:var(--mut);font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.6px}
+.lgj-jor{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700}
+.lgj-jor .lg-esc{width:22px;height:22px}
+.lgj-jor small{font-weight:700;font-size:.65rem;color:var(--green);text-transform:uppercase}
+.lgj-fila.vacia{color:var(--mut)}.lgj-fila.vacia .lgj-jor{font-weight:500}
+.lgj-total{flex:0 0 auto;background:var(--soft);border-top:2px solid var(--blue);border-bottom:0;font-weight:800;font-size:1.05rem;padding-top:12px;padding-bottom:12px}
+.lgj-nota{flex:0 0 auto;padding:6px 16px;margin:0;font-size:.72rem;color:var(--mut)}
+.lgj-logros{display:grid;gap:8px;padding:12px}
+.lgj-logro{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid rgba(240,180,41,.6);border-radius:12px;background:rgba(240,180,41,.12)}
+.lgj-logro>span{font-size:1.7rem;line-height:1}
+.lgj-logro b{display:block}.lgj-logro small{color:var(--mut)}
+.lgj-vacio{padding:36px 18px;text-align:center;color:var(--mut)}
+.lgj-vacio i{display:block;font-style:normal;font-size:2.2rem;margin-bottom:8px}
+
 /* BARRA DE CONTROLES */
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
 .bar input{flex:1;min-width:150px;font-size:.85rem;padding:7px 12px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px}
@@ -662,6 +686,13 @@ td.name:hover .nm{text-decoration:underline}
   </div>
 </div>
 
+<div class="modal-overlay" id="modal-lgj" onclick="cerrarJugadorLiga()">
+  <div class="lgm-box lgj-box" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Perfil del jugador en La Liga">
+    <button class="close-btn" onclick="cerrarJugadorLiga()" aria-label="Cerrar">✕</button>
+    <div id="lgj-cuerpo"></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-once" onclick="cerrarOnce()">
   <div class="once-box" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="once-titulo">
     <button class="close-btn" onclick="cerrarOnce()" aria-label="Cerrar">✕</button>
@@ -1043,7 +1074,7 @@ function abrirPartidoLiga(m, d) {
     const lista = ligaAportesDe(m, k, lado, d.cerrada);
     if (lista == null) c.append(el("div", "lgm-vacio", "Sin detalle de jugadores para esta jornada."));
     else if (!lista.length) c.append(el("div", "lgm-vacio", "Nadie ha sumado puntos todavía."));
-    else lista.forEach(x => { const f = el("div", "lgm-j"); f.append(el("span", null, x.name), el("b", null, ligaFmtAporte(x.pts))); c.append(f); });
+    else lista.forEach(x => { const f = el("div", "lgm-j"); f.append(el("span", null, x.name), el("b", null, ligaFmtAporte(x.pts))); hacerClicableJugador(f, x.name); c.append(f); });
     cols.append(c);
   });
   $("modal-lg").classList.add("active");
@@ -1103,7 +1134,7 @@ function abrirRankingEquipo(k) {
   tit.append(ligaEscudo(k), txt);
   const r = el("div", "lgm-rank");
   if (!lista.length) r.append(el("div", "lgm-vacio", "Ningún jugador ha sumado puntos para este equipo todavía."));
-  else lista.forEach(([nom, pts], i) => r.append(ligaFilaRanking(i, nom, pts, null, golesDe[ligaNomClave(nom)] || 0)));
+  else lista.forEach(([nom, pts], i) => { const f = ligaFilaRanking(i, nom, pts, null, golesDe[ligaNomClave(nom)] || 0); hacerClicableJugador(f, nom); r.append(f); });
   cuerpo.append(tit, r);
   $("modal-lg").classList.add("active");
 }
@@ -1140,6 +1171,7 @@ function pintarLigaGoleadores(cont) {
     const fila = el("div", "lgm-j"), n = el("div", "lgm-nom");
     n.append(ligaEscudo(f.k), el("span", null, f.nom));
     fila.append(el("span", "lgm-pos", String(i + 1)), n, el("b", null, `${f.goles}⚽`));
+    hacerClicableJugador(fila, f.nom);
     box1.append(fila);
   });
   izq.append(box1);
@@ -1158,6 +1190,7 @@ function pintarLigaGoleadores(cont) {
     });
     n.append(el("span", null, j.nom), escs);
     fila.append(el("span", "lgm-pos", String(i + 1)), n, el("b", null, `${j.goles}⚽`));
+    hacerClicableJugador(fila, j.nom);
     box2.append(fila);
   });
   der.append(box2);
@@ -1165,6 +1198,102 @@ function pintarLigaGoleadores(cont) {
   grid.append(izq, der);
   cont.append(grid);
 }
+// ---------- Perfil de un jugador en La Liga (Estadísticas · Logros) ----------
+let lgjNombre = null, lgjTab = "stats";
+// Logros de La Liga: pendientes de definir. Cada uno será { e: "🏅", t: "Título", d: "Descripción", cumple: (datos) => true/false }
+const LIGA_LOGROS = [];
+
+function hacerClicableJugador(nodo, nombre) {
+  nodo.classList.add("lg-pj"); nodo.tabIndex = 0; nodo.setAttribute("role", "button");
+  nodo.setAttribute("aria-label", `Ver perfil de ${nombre}`);
+  const abrir = (e) => { e.stopPropagation(); abrirJugadorLiga(nombre); };
+  nodo.addEventListener("click", abrir);
+  nodo.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(e); } });
+}
+// Puntos y goles del jugador jornada a jornada (los goles se cuentan por partido de jornada: 100 pts = 1 gol)
+function ligaDatosJugador(nombre) {
+  const clave = ligaNomClave(nombre), jornadas = {};
+  const sumar = (j, k, lista) => (lista || []).forEach(x => {
+    if (ligaNomClave(x.name) !== clave) return;
+    const pts = +x.pts || 0, goles = Math.max(+x.goles || 0, ligaGoles(pts));
+    if (!pts && !goles) return;
+    const d = (jornadas[j] = jornadas[j] || { pts: 0, goles: 0, eqs: [] });
+    d.pts += pts; d.goles += goles; if (!d.eqs.includes(k)) d.eqs.push(k);
+  });
+  const cerradas = new Set();
+  (ligaDb.resultados || []).forEach(r => {
+    cerradas.add(+r.j);
+    (r.partidos || []).forEach(m => {
+      sumar(r.j, m.l, (m.aportes && m.aportes[m.l]) || m.al);
+      sumar(r.j, m.v, (m.aportes && m.aportes[m.v]) || m.av);
+    });
+  });
+  const enJuego = !ligaDb.terminada && !cerradas.has(+ligaDb.jornada) ? +ligaDb.jornada : null;
+  if (enJuego) Object.entries(ligaDb.aportes || {}).forEach(([k, l]) => sumar(enJuego, k, l));
+  const ultima = Math.max(0, enJuego || 0, ...cerradas);
+  const filas = [];
+  for (let j = 1; j <= ultima; j++) filas.push({ j, enJuego: j === enJuego, ...(jornadas[j] || { pts: 0, goles: 0, eqs: [] }) });
+  const pts = filas.reduce((s, f) => s + f.pts, 0), goles = filas.reduce((s, f) => s + f.goles, 0);
+  // Total acumulado que publica el bot (puede incluir jornadas antiguas sin detalle)
+  let publicado = 0;
+  Object.values(ligaTotales()).forEach(t => Object.entries(t).forEach(([n, p]) => { if (ligaNomClave(n) === clave) publicado += p; }));
+  return { filas, pts, goles, publicado };
+}
+function abrirJugadorLiga(nombre) {
+  lgjNombre = nombre; lgjTab = "stats";
+  pintarJugadorLiga();
+  $("modal-lgj").classList.add("active");
+}
+function cerrarJugadorLiga() { $("modal-lgj").classList.remove("active"); }
+function pintarJugadorLiga() {
+  if (!ligaDb || !lgjNombre) return;
+  const cuerpo = $("lgj-cuerpo");
+  const previo = cuerpo.querySelector(".lgj-scroll"), scroll = previo && previo.dataset.vista === lgjNombre + lgjTab ? previo.scrollTop : 0;
+  cuerpo.textContent = "";
+  const d = ligaDatosJugador(lgjNombre);
+  const tit = el("div", "lgm-tit"), txt = el("div"), tabs = el("div", "vtabs");
+  const principal = ligaEquipoPrincipal(lgjNombre);
+  if (principal) tit.append(ligaEscudo(principal));
+  [["stats", "📊 Estadísticas"], ["logros", "🏅 LOGROS"]].forEach(([k, t]) => {
+    const b = el("button", null, t); b.type = "button"; b.setAttribute("aria-selected", String(lgjTab === k));
+    b.addEventListener("click", () => { lgjTab = k; pintarJugadorLiga(); });
+    tabs.append(b);
+  });
+  txt.append(el("h3", null, lgjNombre), el("small", null, "Perfil en La Liga"), tabs);
+  tit.append(txt); cuerpo.append(tit);
+  const lista = el("div", "lgj-scroll"); lista.dataset.vista = lgjNombre + lgjTab;
+
+  if (lgjTab === "stats") {
+    const fila = (cls, a, b, c) => { const f = el("div", "lgj-fila " + cls); f.append(a, el("span", null, b), el("span", null, c)); return f; };
+    cuerpo.append(fila("lgj-cab", el("span", null, "Jornada"), "Goles", "Puntos"));
+    d.filas.forEach(x => {
+      const jugo = x.eqs.length > 0, j = el("div", "lgj-jor");
+      j.append(el("span", null, "Jornada " + x.j));
+      x.eqs.forEach(k => { const e = ligaEscudo(k); e.title = ligaEq(k).n; j.append(e); });
+      if (x.enJuego) j.append(el("small", null, "en juego"));
+      lista.append(fila(jugo ? "" : "vacia", j, jugo ? `${x.goles} ⚽` : "–", jugo ? `${Math.round(x.pts)} pts` : "–"));
+    });
+    if (!d.filas.length) lista.append(el("div", "lgj-vacio", "Todavía no hay jornadas."));
+    cuerpo.append(lista);
+    if (Math.round(d.publicado) > Math.round(d.pts))
+      cuerpo.append(el("p", "lgj-nota", `El total acumulado del bot es ${Math.round(d.publicado)} pts: hay puntos sin detalle por jornada.`));
+    cuerpo.append(fila("lgj-total", el("span", null, "TOTAL"), `${d.goles} ⚽`, `${Math.round(d.pts)} pts`));
+  } else {
+    const ganados = LIGA_LOGROS.filter(l => l.cumple(d));
+    if (!ganados.length) {
+      const v = el("div", "lgj-vacio");
+      v.append(el("i", null, "🔒"), document.createTextNode(LIGA_LOGROS.length ? "Todavía no ha desbloqueado ningún logro." : "Los logros estarán disponibles próximamente."));
+      lista.append(v);
+    } else {
+      const g = el("div", "lgj-logros");
+      ganados.forEach(l => { const c = el("div", "lgj-logro"), t = el("div"); t.append(el("b", null, l.t), el("small", null, l.d)); c.append(el("span", null, l.e), t); g.append(c); });
+      lista.append(g);
+    }
+    cuerpo.append(lista);
+  }
+  lista.scrollTop = scroll;
+}
+
 function cerrarPartidoLiga() { $("modal-lg").classList.remove("active"); }
 
 function cambiarOrden(k) { sortKey = k; sortDir = -1; render(); }
@@ -1918,7 +2047,7 @@ function abrirPuntosJugador(nombre) {
   $("modal-pts").classList.add("active");
   const wrap = $("pts-chart-wrap"); wrap.scrollLeft = wrap.scrollWidth;     // empieza viendo el último partido
 }
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") { cerrarPartidoLiga(); cerrarPuntos(); cerrarAlbum(); $("modal").classList.remove("active"); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if ($("modal-lgj").classList.contains("active")) { cerrarJugadorLiga(); return; } cerrarPartidoLiga(); cerrarPuntos(); cerrarAlbum(); $("modal").classList.remove("active"); } });
 
 // Tarjeta de un partido con los puntos de todos los jugadores (se usa en la pestaña Partidos y en el Once de la semana)
 function crearTarjetaPartido(partido) {
@@ -2241,6 +2370,7 @@ async function load() {
   await cargarArchivos();
   render();
   if ($("modal-once").classList.contains("active")) pintarOnce();
+  if ($("modal-lgj").classList.contains("active")) pintarJugadorLiga();
 }
 
 
