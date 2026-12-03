@@ -157,7 +157,13 @@ table.lg-t{min-width:640px;font-size:.9rem;border-collapse:collapse;width:100%}
 .lgj-logros{display:grid;gap:8px;padding:12px}
 .lgj-logro{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid rgba(240,180,41,.6);border-radius:12px;background:rgba(240,180,41,.12)}
 .lgj-logro>span{font-size:1.7rem;line-height:1}
-.lgj-logro b{display:block}.lgj-logro small{color:var(--mut)}
+.lgj-logro b{display:block}.lgj-logro small{display:block;color:var(--mut)}
+.lgj-logro em{display:block;font-style:normal;font-size:.72rem;font-weight:800;color:var(--green);margin-top:2px}
+.lgj-logro>span{flex:0 0 36px;text-align:center}.lgj-logro .lg-esc{width:32px;height:32px;font-size:.65rem}
+.lgj-logro.no{border-color:var(--line);background:var(--soft)}.lgj-logro.no>span{filter:grayscale(1);opacity:.5}
+.lgj-cuenta{padding:12px 14px 0;font-weight:800;font-size:.85rem}
+.lgj-faltan summary{cursor:pointer;padding:12px 14px;font-weight:700;color:var(--mut)}
+.lgj-faltan h4{margin:6px 0 0;font-size:.7rem;text-transform:uppercase;letter-spacing:.6px;color:var(--mut)}
 .lgj-vacio{padding:36px 18px;text-align:center;color:var(--mut)}
 .lgj-vacio i{display:block;font-style:normal;font-size:2.2rem;margin-bottom:8px}
 
@@ -1199,9 +1205,126 @@ function pintarLigaGoleadores(cont) {
   cont.append(grid);
 }
 // ---------- Perfil de un jugador en La Liga (Estadísticas · Logros) ----------
-let lgjNombre = null, lgjTab = "stats";
-// Logros de La Liga: pendientes de definir. Cada uno será { e: "🏅", t: "Título", d: "Descripción", cumple: (datos) => true/false }
-const LIGA_LOGROS = [];
+let lgjNombre = null, lgjTab = "stats", lgjFaltan = false;
+// ---------- Logros de La Liga ----------
+// Máximo de una racha de jornadas consecutivas (lista de números de jornada)
+function ligaRacha(js) {
+  const s = new Set(js); let max = 0;
+  s.forEach(j => { if (s.has(j - 1)) return; let n = 1; while (s.has(j + n)) n++; max = Math.max(max, n); });
+  return max;
+}
+function ligaOrdenTabla(tabla) {
+  return (ligaDb.equipos || []).map(e => ({ k: e.k, ...(tabla[e.k] || {}) }))
+    .sort((a, b) => (b.pts || 0) - (a.pts || 0) || ((b.gf || 0) - (b.gc || 0)) - ((a.gf || 0) - (a.gc || 0)) || (b.gf || 0) - (a.gf || 0) || ligaEq(a.k).n.localeCompare(ligaEq(b.k).n, "es"));
+}
+// ¿Es el jugador el que más puntos tiene en esta lista de aportes? (los empatados cuentan)
+function ligaEsMaximo(lista, clave) {
+  const t = {};
+  (lista || []).forEach(x => { const c = ligaNomClave(x.name); t[c] = (t[c] || 0) + (+x.pts || 0); });
+  return t[clave] > 0 && t[clave] >= Math.max(...Object.values(t));
+}
+// Jornadas en las que ganó al que iba primero siendo el que más puntos hizo de su equipo
+function ligaMatagigantes(clave) {
+  const tabla = {}, out = [];
+  const apunta = (k, gf, gc) => { const t = (tabla[k] = tabla[k] || { pts: 0, gf: 0, gc: 0 }); t.gf += gf; t.gc += gc; t.pts += gf > gc ? 3 : gf === gc ? 1 : 0; };
+  [...(ligaDb.resultados || [])].sort((a, b) => a.j - b.j).forEach(r => {
+    const lider = Object.keys(tabla).length ? ligaOrdenTabla(tabla)[0].k : null;   // clasificación ANTES de la jornada
+    (r.partidos || []).forEach(m => {
+      [[m.l, m.v, +m.gl, +m.gv, "al"], [m.v, m.l, +m.gv, +m.gl, "av"]].forEach(([yo, rival, gf, gc, c]) => {
+        if (rival === lider && gf > gc && ligaEsMaximo((m.aportes && m.aportes[yo]) || m[c], clave)) out.push({ j: r.j, k: yo });
+      });
+    });
+    (r.partidos || []).forEach(m => { apunta(m.l, +m.gl || 0, +m.gv || 0); apunta(m.v, +m.gv || 0, +m.gl || 0); });
+  });
+  return out;
+}
+const LIGA_LOGROS_CLUB = [
+  ["BABAZORRO", "Alavés", n => n.includes("alaves")],
+  ["LEÓN", "Athletic Club", n => n.includes("athletic")],
+  ["COLCHONERO", "Atlético de Madrid", n => n.includes("atletico")],
+  ["CULÉ", "Barcelona", n => n.includes("barcelona") || n.includes("barca")],
+  ["MAGO DE MOAÑA", "Celta de Vigo", n => n.includes("celta")],
+  ["HERCULINO", "Deportivo de La Coruña", n => n.includes("coruna") || (n.includes("depor") && !n.includes("alaves"))],
+  ["ILICITANO", "Elche", n => n.includes("elche")],
+  ["PERICO", "Espanyol", n => n.includes("espanyol")],
+  ["BORDALÁS", "Getafe", n => n.includes("getafe")],
+  ["GRANOTA", "Levante", n => n.includes("levante")],
+  ["BOQUERÓN", "Málaga", n => n.includes("malaga")],
+  ["ROJILLO", "Osasuna", n => n.includes("osasuna")],
+  ["MONTAÑÉS", "Racing de Santander", n => n.includes("racing")],
+  ["BUKANERO", "Rayo Vallecano", n => n.includes("rayo")],
+  ["MANQUE PIERDA", "Real Betis", n => n.includes("betis")],
+  ["VIKINGO", "Real Madrid", n => n.includes("realmadrid") || n === "madrid"],
+  ["TXURI URDIN", "Real Sociedad", n => n.includes("sociedad")],
+  ["NERVIÓN", "Sevilla", n => n.includes("sevilla")],
+  ["CHÉ", "Valencia", n => n.includes("valencia")],
+  ["GROGUETS", "Villarreal", n => n.includes("villarreal")]
+];
+// Devuelve todos los logros con su estado para un jugador: { e, t, d, ok, info }
+function ligaLogrosJugador(nombre, datos) {
+  const clave = ligaNomClave(nombre), total = ligaDb.totalJornadas || 38;
+  const filas = datos.filas.filter(f => f.eqs.length);
+  const porEq = [];                                   // una entrada por jornada y equipo
+  filas.forEach(f => f.eqs.forEach(k => porEq.push({ j: f.j, k, ...f.porEq[k] })));
+  const clubs = [...new Set(porEq.map(x => x.k))];
+  const nom = k => ligaEq(k).n;
+  const out = [];
+  const add = (grupo, e, t, d, info) => out.push({ grupo, e, t, d, ok: !!info, info: info || "" });
+  const enUna = (x) => x ? `Jornada ${x.j}${x.k ? " · " + nom(x.k) : ""}` : "";
+
+  const J = "En una jornada";
+  add(J, "🎩", "HATTRICK", "3 goles para un equipo en una jornada.", enUna(porEq.find(x => x.goles >= 3)));
+  add(J, "🐺", "5 LOBITOS", "5 goles para un equipo en una jornada.", enUna(porEq.find(x => x.goles >= 5)));
+  add(J, "🔥", "DESATADO", "10 goles para un equipo en una jornada.", enUna(porEq.find(x => x.goles >= 10)));
+  add(J, "👻", "OMNIPRESENCIA", "1 gol para cada uno de los 20 equipos en la misma jornada.",
+    enUna(filas.find(f => (ligaDb.equipos || []).length >= 20 && ligaDb.equipos.every(e => f.porEq[e.k] && f.porEq[e.k].goles >= 1)) && { j: filas.find(f => ligaDb.equipos.every(e => f.porEq[e.k] && f.porEq[e.k].goles >= 1)).j }));
+  const totalPts = Math.max(datos.pts, datos.publicado);
+  add(J, "🚬", "PEQUEÑO VICIO", "Conseguir 500 puntos en total.", totalPts >= 500 ? `${Math.round(totalPts)} pts en total` : "");
+  const dios = filas.find(f => f.pts >= 1000);
+  add(J, "⚡", "MODO DIOS", "Conseguir 1000 puntos en una jornada.", dios ? `Jornada ${dios.j} · ${Math.round(dios.pts)} pts` : "");
+  add(J, "🗡️", "MATAGIGANTES", "Ganar al líder siendo el que más puntos consigue de tu equipo.", enUna(ligaMatagigantes(clave)[0]));
+  add(J, "❤️‍🔥", "CRIMEN PASIONAL", "700 puntos para un mismo equipo en una jornada.", enUna(porEq.find(x => x.pts >= 700)));
+
+  const V = "Varias jornadas";
+  const conGol = filas.filter(f => f.goles >= 1).map(f => f.j);
+  const golEn = k => porEq.filter(x => x.k === k && x.goles >= 1).map(x => x.j);
+  add(V, "🎩", "HATTRICK X3", "Un hattrick en 3 jornadas seguidas.", ligaRacha(porEq.filter(x => x.goles >= 3).map(x => x.j)) >= 3 ? "Conseguido" : "");
+  add(V, "📈", "ENRACHADO", "Marcar al menos un gol durante 10 jornadas seguidas.", ligaRacha(conGol) >= 10 ? `${ligaRacha(conGol)} jornadas seguidas` : "");
+  const carro = clubs.find(k => ligaRacha(golEn(k)) >= 10);
+  add(V, "🛒", "CARREANDO", "Marcar 10 jornadas seguidas para un mismo club.", carro ? nom(carro) : "");
+  const killerEq = clubs.find(k => new Set(golEn(k)).size >= total);
+  add(V, "🔪", "KILLER DE EQUIPO", `Al menos un gol en las ${total} jornadas con un mismo equipo.`, killerEq ? nom(killerEq) : "");
+  add(V, "💀", "KILLER", `Al menos un gol en las ${total} jornadas.`, conGol.length >= total ? "Conseguido" : "");
+  const conPts = new Set(filas.filter(f => f.pts >= 1).map(f => f.j));
+  const otros = Object.entries(ligaTotales()).filter(([, t]) => Object.entries(t).some(([n, p]) => p > 0 && ligaNomClave(n) === clave)).map(([k]) => k);
+  const unico = new Set([...clubs, ...otros]);
+  add(V, "👑", "LEYENDA DE CLUB", `Puntuar en las ${total} jornadas siempre para el mismo club.`, unico.size === 1 && conPts.size >= total ? nom([...unico][0]) : "");
+
+  const F = "Final de Liga";
+  const fin = !!ligaDb.terminada, tot = ligaTotales();
+  const esRey = k => fin && k && ligaEsMaximo(Object.entries(tot[k] || {}).map(([name, pts]) => ({ name, pts })), clave);
+  const orden = fin ? ligaOrdenTabla(ligaDb.tabla || {}).map(x => x.k) : [];
+  const puesto = (i) => esRey(orden[i]) ? nom(orden[i]) : "";
+  add(F, "😈", "REY DEL INFIERNO", "Ser el jugador con más puntos del último clasificado.", puesto(orden.length - 1));
+  add(F, "🛟", "SALVADOR", "Ser el jugador con más puntos del equipo que queda 17º.", puesto(16));
+  add(F, "🏆", "CAMPEÓN DE LIGA", "Ser el jugador con más puntos del equipo campeón.", puesto(0));
+  const copa = ligaDb.copa && ligaDb.copa.campeon;    // cuando exista la Copa: liga.json → copa: { campeon: "clave del equipo" }
+  add(F, "🥇", "CAMPEÓN DE COPA", "Ganar la Copa del Rey con tu equipo.", copa && Object.entries(tot[copa] || {}).some(([n, p]) => p > 0 && ligaNomClave(n) === clave) ? nom(copa) : "");
+  LIGA_LOGROS_CLUB.forEach(([t, club, es]) => {
+    const eq = (ligaDb.equipos || []).find(e => es(ligaNomClave(e.n)));
+    add("Rey de tu club (final de Liga)", eq ? eq.k : "🛡️", t, `Ser el jugador con más puntos con el ${club} al final de la Liga.`, eq && esRey(eq.k) ? club : "");
+    out[out.length - 1].club = eq ? eq.k : null;
+  });
+  return out;
+}
+function ligaTarjetaLogro(l) {
+  const c = el("div", "lgj-logro" + (l.ok ? "" : " no")), t = el("div"), ico = el("span", null, l.club === undefined ? l.e : null);
+  if (l.club !== undefined) ico.append(l.club ? ligaEscudo(l.club) : document.createTextNode("🛡️"));
+  t.append(el("b", null, l.t), el("small", null, l.d));
+  if (l.ok) t.append(el("em", null, "✔ " + l.info));
+  c.append(ico, t);
+  return c;
+}
 
 function hacerClicableJugador(nodo, nombre) {
   nodo.classList.add("lg-pj"); nodo.tabIndex = 0; nodo.setAttribute("role", "button");
@@ -1217,8 +1340,9 @@ function ligaDatosJugador(nombre) {
     if (ligaNomClave(x.name) !== clave) return;
     const pts = +x.pts || 0, goles = Math.max(+x.goles || 0, ligaGoles(pts));
     if (!pts && !goles) return;
-    const d = (jornadas[j] = jornadas[j] || { pts: 0, goles: 0, eqs: [] });
+    const d = (jornadas[j] = jornadas[j] || { pts: 0, goles: 0, eqs: [], porEq: {} });
     d.pts += pts; d.goles += goles; if (!d.eqs.includes(k)) d.eqs.push(k);
+    const q = (d.porEq[k] = d.porEq[k] || { pts: 0, goles: 0 }); q.pts += pts; q.goles += goles;
   });
   const cerradas = new Set();
   (ligaDb.resultados || []).forEach(r => {
@@ -1232,7 +1356,7 @@ function ligaDatosJugador(nombre) {
   if (enJuego) Object.entries(ligaDb.aportes || {}).forEach(([k, l]) => sumar(enJuego, k, l));
   const ultima = Math.max(0, enJuego || 0, ...cerradas);
   const filas = [];
-  for (let j = 1; j <= ultima; j++) filas.push({ j, enJuego: j === enJuego, ...(jornadas[j] || { pts: 0, goles: 0, eqs: [] }) });
+  for (let j = 1; j <= ultima; j++) filas.push({ j, enJuego: j === enJuego, ...(jornadas[j] || { pts: 0, goles: 0, eqs: [], porEq: {} }) });
   const pts = filas.reduce((s, f) => s + f.pts, 0), goles = filas.reduce((s, f) => s + f.goles, 0);
   // Total acumulado que publica el bot (puede incluir jornadas antiguas sin detalle)
   let publicado = 0;
@@ -1279,15 +1403,24 @@ function pintarJugadorLiga() {
       cuerpo.append(el("p", "lgj-nota", `El total acumulado del bot es ${Math.round(d.publicado)} pts: hay puntos sin detalle por jornada.`));
     cuerpo.append(fila("lgj-total", el("span", null, "TOTAL"), `${d.goles} ⚽`, `${Math.round(d.pts)} pts`));
   } else {
-    const ganados = LIGA_LOGROS.filter(l => l.cumple(d));
+    const todos = ligaLogrosJugador(lgjNombre, d), ganados = todos.filter(l => l.ok), faltan = todos.filter(l => !l.ok);
+    lista.append(el("div", "lgj-cuenta", `${ganados.length} de ${todos.length} logros desbloqueados`));
     if (!ganados.length) {
       const v = el("div", "lgj-vacio");
-      v.append(el("i", null, "🔒"), document.createTextNode(LIGA_LOGROS.length ? "Todavía no ha desbloqueado ningún logro." : "Los logros estarán disponibles próximamente."));
+      v.append(el("i", null, "🔒"), document.createTextNode("Todavía no ha desbloqueado ningún logro."));
       lista.append(v);
     } else {
       const g = el("div", "lgj-logros");
-      ganados.forEach(l => { const c = el("div", "lgj-logro"), t = el("div"); t.append(el("b", null, l.t), el("small", null, l.d)); c.append(el("span", null, l.e), t); g.append(c); });
+      ganados.forEach(l => g.append(ligaTarjetaLogro(l)));
       lista.append(g);
+    }
+    if (faltan.length) {
+      const det = el("details", "lgj-faltan"); det.open = lgjFaltan;
+      det.addEventListener("toggle", () => { lgjFaltan = det.open; });
+      det.append(el("summary", null, `🔒 Ver los ${faltan.length} bloqueados`));
+      const g = el("div", "lgj-logros"); let grupo = "";
+      faltan.forEach(l => { if (l.grupo !== grupo) { grupo = l.grupo; g.append(el("h4", null, grupo)); } g.append(ligaTarjetaLogro(l)); });
+      det.append(g); lista.append(det);
     }
     cuerpo.append(lista);
   }
