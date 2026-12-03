@@ -1283,8 +1283,8 @@ function ligaLogrosJugador(nombre, datos) {
   add(J, "🔥", "DESATADO", "10 goles para un equipo en una jornada.", enUna(porEq.find(x => x.goles >= 10)));
   add(J, "👻", "OMNIPRESENCIA", "1 gol para cada uno de los 20 equipos en la misma jornada.",
     enUna(filas.find(f => (ligaDb.equipos || []).length >= 20 && ligaDb.equipos.every(e => f.porEq[e.k] && f.porEq[e.k].goles >= 1)) && { j: filas.find(f => ligaDb.equipos.every(e => f.porEq[e.k] && f.porEq[e.k].goles >= 1)).j }));
-  const totalPts = Math.max(datos.pts, datos.publicado);
-  add(J, "🚬", "PEQUEÑO VICIO", "Conseguir 500 puntos en total.", totalPts >= 500 ? `${Math.round(totalPts)} pts en total` : "");
+  const vicio = filas.find(f => f.pts >= 500);
+  add(J, "🚬", "PEQUEÑO VICIO", "Conseguir 500 puntos en una misma jornada.", vicio ? `Jornada ${vicio.j} · ${Math.round(vicio.pts)} pts` : "");
   const dios = filas.find(f => f.pts >= 1000);
   add(J, "⚡", "MODO DIOS", "Conseguir 1000 puntos en una jornada.", dios ? `Jornada ${dios.j} · ${Math.round(dios.pts)} pts` : "");
   add(J, "🗡️", "MATAGIGANTES", "Ganar al líder siendo el que más puntos consigue de tu equipo.", enUna(ligaMatagigantes(clave)[0]));
