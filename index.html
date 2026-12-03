@@ -161,6 +161,7 @@ table.lg-t{min-width:640px;font-size:.9rem;border-collapse:collapse;width:100%}
 .lgj-logro em{display:block;font-style:normal;font-size:.72rem;font-weight:800;color:var(--green);margin-top:2px}
 .lgj-logro>span{flex:0 0 36px;text-align:center}.lgj-logro .lg-esc{width:32px;height:32px;font-size:.65rem}
 .lgj-logro.no{border-color:var(--line);background:var(--soft)}.lgj-logro.no>span{filter:grayscale(1);opacity:.5}
+.lgj-logro>span:has(.lgj-logo){flex-basis:48px}.lgj-logo{display:block;width:48px;height:48px;object-fit:contain}
 .lgj-cuenta{padding:12px 14px 0;font-weight:800;font-size:.85rem}
 .lgj-faltan summary{cursor:pointer;padding:12px 14px;font-weight:700;color:var(--mut)}
 .lgj-faltan h4{margin:6px 0 0;font-size:.7rem;text-transform:uppercase;letter-spacing:.6px;color:var(--mut)}
@@ -1317,9 +1318,19 @@ function ligaLogrosJugador(nombre, datos) {
   });
   return out;
 }
+// Logo propio de cada logro: logros/<nombre-del-logro>.png (o webp, jpg, svg). Si no existe, se queda el emoji o el escudo.
+function ligaLogoLogro(caja, titulo) {
+  const base = "logros/" + titulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const exts = ["png", "webp", "jpg", "jpeg", "svg"], img = new Image(); let n = 0;
+  img.alt = titulo; img.className = "lgj-logo";
+  img.addEventListener("load", () => caja.replaceChildren(img));
+  img.addEventListener("error", () => { if (++n < exts.length) img.src = `${base}.${exts[n]}`; });
+  img.src = `${base}.${exts[0]}`;
+}
 function ligaTarjetaLogro(l) {
   const c = el("div", "lgj-logro" + (l.ok ? "" : " no")), t = el("div"), ico = el("span", null, l.club === undefined ? l.e : null);
   if (l.club !== undefined) ico.append(l.club ? ligaEscudo(l.club) : document.createTextNode("🛡️"));
+  ligaLogoLogro(ico, l.t);
   t.append(el("b", null, l.t), el("small", null, l.d));
   if (l.ok) t.append(el("em", null, "✔ " + l.info));
   c.append(ico, t);
