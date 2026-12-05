@@ -166,6 +166,7 @@ table.lg-t{min-width:640px;font-size:.9rem;border-collapse:collapse;width:100%}
 .lgj-eqb:hover,.lgj-eqb:focus-visible{border-color:var(--line)}.lgj-eqb[aria-pressed="true"]{border-color:#f0b429;background:rgba(240,180,41,.18)}
 .lgj-filtro{flex:0 0 auto;display:flex;align-items:center;gap:8px;width:100%;padding:9px 16px;border:0;border-bottom:1px solid var(--line);background:rgba(240,180,41,.16);color:inherit;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;text-align:left}
 .lgj-filtro .lg-esc{width:22px;height:22px}.lgj-filtro b{margin-left:auto;font-size:.75rem}
+.lgj-logro .lgj-prog{font-size:.7rem;font-weight:700;margin-top:3px}
 .lgj-cuenta{padding:12px 14px 0;font-weight:800;font-size:.85rem}
 .lgj-faltan summary{cursor:pointer;padding:12px 14px;font-weight:700;color:var(--mut)}
 .lgj-faltan h4{margin:6px 0 0;font-size:.7rem;text-transform:uppercase;letter-spacing:.6px;color:var(--mut)}
@@ -1243,6 +1244,32 @@ function ligaMatagigantes(clave) {
   });
   return out;
 }
+// Partidos de una jornada (cerrada: sus resultados; en juego: el calendario)
+function ligaPartidosDe(j) {
+  const r = (ligaDb.resultados || []).find(r => +r.j === +j);
+  return r ? r.partidos || [] : ((ligaDb.calendario || [])[j - 1] || []).map(([l, v]) => ({ l, v }));
+}
+function ligaMarco(fila, k) { return !!(fila.porEq[k] && fila.porEq[k].goles >= 1); }
+// Primera jornada en la que hizo 500 puntos con el equipo que iba último ANTES de esa jornada
+function ligaRobinHood(porEq) {
+  return porEq.find(x => {
+    if (x.pts < 500) return false;
+    const tabla = {};
+    (ligaDb.resultados || []).filter(r => +r.j < x.j).forEach(r => (r.partidos || []).forEach(m => {
+      [[m.l, +m.gl || 0, +m.gv || 0], [m.v, +m.gv || 0, +m.gl || 0]].forEach(([k, gf, gc]) => {
+        const t = (tabla[k] = tabla[k] || { pts: 0, gf: 0, gc: 0 }); t.gf += gf; t.gc += gc; t.pts += gf > gc ? 3 : gf === gc ? 1 : 0;
+      });
+    }));
+    if (!Object.keys(tabla).length) return false;       // en la jornada 1 no hay último
+    const orden = ligaOrdenTabla(tabla);
+    return orden[orden.length - 1].k === x.k;
+  });
+}
+function ligaClaveClub(club) {
+  const def = LIGA_LOGROS_CLUB.find(c => c[1] === club);
+  const eq = def && (ligaDb.equipos || []).find(e => def[2](ligaNomClave(e.n)));
+  return eq ? eq.k : null;
+}
 const LIGA_LOGROS_CLUB = [
   ["BABAZORRO", "Alavés", n => n.includes("alaves")],
   ["LEÓN", "Athletic Club", n => n.includes("athletic")],
@@ -1281,8 +1308,8 @@ function ligaLogrosJugador(nombre, datos) {
   add(J, "🎩", "HATTRICK", "3 goles para un equipo en una jornada.", enUna(porEq.find(x => x.goles >= 3)));
   add(J, "🐺", "5 LOBITOS", "5 goles para un equipo en una jornada.", enUna(porEq.find(x => x.goles >= 5)));
   add(J, "🔥", "DESATADO", "10 goles para un equipo en una jornada.", enUna(porEq.find(x => x.goles >= 10)));
-  add(J, "👻", "OMNIPRESENCIA", "1 gol para cada uno de los 20 equipos en la misma jornada.",
-    enUna(filas.find(f => (ligaDb.equipos || []).length >= 20 && ligaDb.equipos.every(e => f.porEq[e.k] && f.porEq[e.k].goles >= 1)) && { j: filas.find(f => ligaDb.equipos.every(e => f.porEq[e.k] && f.porEq[e.k].goles >= 1)).j }));
+  const omni = filas.find(f => { const p = ligaPartidosDe(f.j); return p.length >= 10 && p.every(m => ligaMarco(f, m.l) || ligaMarco(f, m.v)); });
+  add(J, "👻", "OMNIPRESENCIA", "1 gol en cada uno de los 10 partidos de una misma jornada.", enUna(omni && { j: omni.j }));
   const vicio = filas.find(f => f.pts >= 500);
   add(J, "🚬", "PEQUEÑO VICIO", "Conseguir 500 puntos en una misma jornada.", vicio ? `Jornada ${vicio.j} · ${Math.round(vicio.pts)} pts` : "");
   const dios = filas.find(f => f.pts >= 1000);
@@ -1304,6 +1331,36 @@ function ligaLogrosJugador(nombre, datos) {
   const otros = Object.entries(ligaTotales()).filter(([, t]) => Object.entries(t).some(([n, p]) => p > 0 && ligaNomClave(n) === clave)).map(([k]) => k);
   const unico = new Set([...clubs, ...otros]);
   add(V, "👑", "LEYENDA DE CLUB", `Puntuar en las ${total} jornadas siempre para el mismo club.`, unico.size === 1 && conPts.size >= total ? nom([...unico][0]) : "");
+
+  const chaq = filas.find(f => (ligaDb.equipos || []).length >= 20 && ligaDb.equipos.every(e => f.porEq[e.k] && f.porEq[e.k].pts >= 1));
+  add(J, "🧥", "CHAQUETERO", "Puntuar para los 20 equipos en una misma jornada.", chaq ? `Jornada ${chaq.j}` : "");
+  const colista = ligaRobinHood(porEq);
+  add(J, "🏹", "ROBIN HOOD", "500 puntos en una jornada con el equipo que iba último.", enUna(colista));
+
+  const D = "Derbis";
+  [["💃", "BANDOLERO", "sevillano", "Sevilla", "Real Betis"],
+   ["🦇", "MALVAT", "valenciano (Valencia - Levante)", "Valencia", "Levante"],
+   ["🏰", "CIUDAD CONDAL", "barcelonés", "Barcelona", "Espanyol"],
+   ["🌊", "VILÁN", "gallego", "Celta de Vigo", "Deportivo de La Coruña"],
+   ["🏙️", "CAPITAL", "madrileño (Real Madrid - Atlético)", "Real Madrid", "Atlético de Madrid"]].forEach(([e, t, tipo, c1, c2]) => {
+    const a = ligaClaveClub(c1), b = ligaClaveClub(c2);
+    const f = a && b && filas.find(f => ligaMarco(f, a) && ligaMarco(f, b) && ligaPartidosDe(f.j).some(m => (m.l === a && m.v === b) || (m.l === b && m.v === a)));
+    add(D, e, t, `Marcar un gol para cada equipo en el derbi ${tipo}.`, f ? `Jornada ${f.j}` : "");
+  });
+
+  const R = "Regiones";
+  const totales = ligaTotales();
+  const ptsCon = k => Object.entries(totales[k] || {}).reduce((s, [n, p]) => s + (ligaNomClave(n) === clave ? +p || 0 : 0), 0);
+  [["🌳", "LENDAKARI", "vascos", ["Real Sociedad", "Athletic Club", "Alavés"]],
+   ["🪭", "QUÉ ARTE", "andaluces", ["Sevilla", "Real Betis", "Málaga"]],
+   ["🐻", "BAILEMOS UN CHOTIS", "madrileños", ["Atlético de Madrid", "Real Madrid", "Getafe", "Rayo Vallecano"]],
+   ["🎆", "MASCLETÁ", "valencianos", ["Villarreal", "Valencia", "Levante", "Elche"]],
+   ["🗼", "CASTELL", "catalanes", ["Barcelona", "Espanyol"]],
+   ["⛪", "BOTAFUMEIRO", "gallegos", ["Celta de Vigo", "Deportivo de La Coruña"]]].forEach(([e, t, region, clubs]) => {
+    const ks = clubs.map(ligaClaveClub), pts = ks.map(k => k ? ptsCon(k) : 0), hechos = pts.filter(p => p >= 1000).length;
+    add(R, e, t, `1000 puntos con cada uno de los equipos ${region}.`, hechos === ks.length ? "Conseguido" : "");
+    out[out.length - 1].progreso = clubs.map((c, i) => `${c}: ${Math.min(1000, Math.floor(pts[i]))}/1000`).join(" · ");
+  });
 
   const F = "Final de Liga";
   const fin = !!ligaDb.terminada, tot = ligaTotales();
@@ -1336,6 +1393,7 @@ function ligaTarjetaLogro(l) {
   if (l.club !== undefined) ico.append(l.club ? ligaEscudo(l.club) : document.createTextNode("🛡️"));
   ligaLogoLogro(ico, l.t);
   t.append(el("b", null, l.t), el("small", null, l.d));
+  if (!l.ok && l.progreso) t.append(el("small", "lgj-prog", l.progreso));
   if (l.ok) t.append(el("em", null, "✔ " + l.info));
   c.append(ico, t);
   return c;
