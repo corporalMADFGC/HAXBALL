@@ -357,6 +357,32 @@ td.name:hover .nm{text-decoration:underline}
 .pl.clicable{cursor:pointer}
 .pl.clicable:hover{background:var(--soft)}
 .pl.clicable.mvp:hover{background:rgba(240,180,41,.3)}
+/* PALMARÉS del jugador: chapas de los trofeos ganados, por temporada */
+#modal-pal{z-index:1400}
+.vtabs{flex-wrap:wrap}
+.pts-resumen.pal-resumen{grid-template-columns:repeat(4,1fr)}
+.pal-sum{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 4px;cursor:pointer;text-align:center}
+.pal-sum:hover{border-color:#f0b429}
+.pal-sum.activa{background:#f0b429;border-color:#b07800;color:#111}
+.pal-sum.activa span{color:#3a2a00}
+.pal-body{padding:12px 16px 16px;overflow-y:auto;min-height:240px}
+.pal-temp{margin:0 0 16px}
+.pal-cab{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:0 2px 6px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+.pal-cab b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.25rem;text-transform:uppercase;letter-spacing:.5px}
+.pal-cab span{font-size:.72rem;color:var(--mut);font-weight:600}
+.pal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.pal-chapa{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:10px 6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.pal-disco{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.75rem;border:2px solid;box-shadow:inset 0 2px 4px rgba(255,255,255,.55),0 2px 6px rgba(0,0,0,.35);margin-bottom:3px}
+.pal-chapa.oro .pal-disco{background:radial-gradient(circle at 35% 30%,#fff3b0,#f5c518 55%,#b8860b);border-color:#8a6508}
+.pal-chapa.plata .pal-disco{background:radial-gradient(circle at 35% 30%,#ffffff,#cfd6de 55%,#8e99a6);border-color:#6f7a87}
+.pal-chapa.bronce .pal-disco{background:radial-gradient(circle at 35% 30%,#f3c9a2,#cd7f32 55%,#8a4f1a);border-color:#6b3d12}
+.pal-chapa b{font-size:.74rem;line-height:1.15}
+.pal-chapa small{font-size:.66rem;color:var(--mut);font-weight:600}
+.pal-temp.prov .pal-chapa{border-style:dashed}
+.pal-temp.prov .pal-disco{border-style:dashed;opacity:.8}
+.pal-vacio{text-align:center;color:var(--mut);font-size:.85rem;padding:36px 14px}
+.pal-aviso{font-size:.72rem;color:var(--mut);text-align:center;padding:4px 10px 10px}
+@media(max-width:420px){.pts-resumen.pal-resumen{grid-template-columns:repeat(2,1fr)}}
 /* Perfil (carta): ventana rectangular como Puntos y Álbum, con la carta a la izquierda y las estadísticas a la derecha */
 .perfil-box{position:relative;width:min(760px,96vw);max-height:92vh;display:flex;flex-direction:column;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.5);overflow:hidden}
 .perfil-box .close-btn{top:10px;right:10px;z-index:3}
@@ -647,7 +673,7 @@ td.name:hover .nm{text-decoration:underline}
     <div class="pts-head">
       <h3 id="perfil-nombre">JUGADOR</h3>
       <div class="per" id="perfil-periodo"></div>
-      <div class="vtabs"><button type="button" aria-selected="true">💎 Perfil</button><button type="button" aria-selected="false" onclick="verPuntos()">📊 Puntos</button><button type="button" aria-selected="false" onclick="verAlbum()">📖 Álbum</button></div>
+      <div class="vtabs"><button type="button" aria-selected="true">💎 Perfil</button><button type="button" aria-selected="false" onclick="verPuntos()">📊 Puntos</button><button type="button" aria-selected="false" onclick="verAlbum()">📖 Álbum</button><button type="button" aria-selected="false" onclick="verPalmares()">🏅 Palmarés</button></div>
     </div>
     <div class="perfil-body">
     <div class="perfil-carta">
@@ -707,7 +733,7 @@ td.name:hover .nm{text-decoration:underline}
     <div class="pts-head">
       <h3 id="pts-nombre">JUGADOR</h3>
       <div class="per" id="pts-periodo"></div>
-      <div class="vtabs"><button type="button" aria-selected="false" onclick="verPerfil()">💎 Perfil</button><button type="button" aria-selected="true">📊 Puntos</button><button type="button" aria-selected="false" onclick="verAlbum()">📖 Álbum</button></div>
+      <div class="vtabs"><button type="button" aria-selected="false" onclick="verPerfil()">💎 Perfil</button><button type="button" aria-selected="true">📊 Puntos</button><button type="button" aria-selected="false" onclick="verAlbum()">📖 Álbum</button><button type="button" aria-selected="false" onclick="verPalmares()">🏅 Palmarés</button></div>
     </div>
     <div class="pts-resumen" id="pts-resumen"></div>
     <div class="pts-leyenda">
@@ -726,13 +752,26 @@ td.name:hover .nm{text-decoration:underline}
     <div class="album-head">
       <h3 id="album-nombre">ÁLBUM DE JUGADOR</h3>
       <div class="per" id="album-sub">Colección histórica de cartas especiales ganadas</div>
-      <div class="vtabs"><button type="button" aria-selected="false" onclick="verPerfil()">💎 Perfil</button><button type="button" aria-selected="false" onclick="verPuntos()">📊 Puntos</button><button type="button" aria-selected="true">📖 Álbum</button></div>
+      <div class="vtabs"><button type="button" aria-selected="false" onclick="verPerfil()">💎 Perfil</button><button type="button" aria-selected="false" onclick="verPuntos()">📊 Puntos</button><button type="button" aria-selected="true">📖 Álbum</button><button type="button" aria-selected="false" onclick="verPalmares()">🏅 Palmarés</button></div>
     </div>
     <div class="album-prog">
       <div class="album-prog-bar"><i id="album-bar-fill" style="width:0%"></i></div>
       <b id="album-count">0 / 12 cromos</b>
     </div>
     <div class="album-body" id="album-body"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-pal" onclick="cerrarPalmares()">
+  <div class="pts-box pal-box" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="pal-nombre">
+    <button class="close-btn" onclick="cerrarPalmares()" aria-label="Cerrar">✕</button>
+    <div class="pts-head">
+      <h3 id="pal-nombre">PALMARÉS</h3>
+      <div class="per" id="pal-sub"></div>
+      <div class="vtabs"><button type="button" aria-selected="false" onclick="verPerfil()">💎 Perfil</button><button type="button" aria-selected="false" onclick="verPuntos()">📊 Puntos</button><button type="button" aria-selected="false" onclick="verAlbum()">📖 Álbum</button><button type="button" aria-selected="true">🏅 Palmarés</button></div>
+    </div>
+    <div class="pts-resumen pal-resumen" id="pal-resumen"></div>
+    <div class="pal-body" id="pal-body"></div>
   </div>
 </div>
 
@@ -1611,7 +1650,7 @@ function aplicarPartidos() {
     dbGlobal.partidaHistorial = partidosCache.lista;
   }
 }
-function pedirPartidos() { if (!quierePartidos) { quierePartidos = true; load().then(() => { if ($("modal-pts").classList.contains("active") && nombreActual) abrirPuntosJugador(nombreActual); }); } }
+function pedirPartidos() { if (!quierePartidos) { quierePartidos = true; load().then(() => { if ($("modal-pts").classList.contains("active") && nombreActual) abrirPuntosJugador(nombreActual); if ($("modal-pal").classList.contains("active") && nombreActual) pintarPalmares(); }); } }
 
 function periodoPublicado() {
   const per = dbGlobal.periodos && dbGlobal.periodos[tiempoFiltro];
@@ -1942,11 +1981,98 @@ function verPerfil() {
   const v = vistaPorNombre(nombre, perfilModo);
   cerrarPuntos();
   cerrarAlbum();
+  cerrarPalmares();
   if (v) abrirCarta(v);
 }
-function verPuntos() { $("modal").classList.remove("active"); cerrarAlbum(); abrirPuntosJugador(nombreActual); }
-function verAlbum() { $("modal").classList.remove("active"); cerrarPuntos(); abrirAlbumJugador(nombreActual); }
+function verPuntos() { $("modal").classList.remove("active"); cerrarAlbum(); cerrarPalmares(); abrirPuntosJugador(nombreActual); }
+function verAlbum() { $("modal").classList.remove("active"); cerrarPuntos(); cerrarPalmares(); abrirAlbumJugador(nombreActual); }
 function cerrarAlbum() { $("modal-album").classList.remove("active"); }
+// ---------- PALMARÉS de cada jugador: chapas (oro, plata, bronce) de los trofeos ganados temporada a temporada ----------
+// Cuentan los trofeos de las temporadas cerradas (los que ya se han entregado). La temporada en curso se enseña aparte, como provisional.
+// Se usan los trofeos de la modalidad TOTAL; empates, mínimos y desempates son los de la vitrina de Trofeos.
+let palFiltro = "todos";        // todos · oro · plata · bronce
+const palCache = {};
+function trofeosTemporada(periodo) {
+  const db = periodo === "temp1" ? dbGlobal : dbArchivo[periodo.slice(5)];
+  if (!db) return null;
+  const len = (db.partidaHistorial || []).length, nj = Object.keys(db.jugadores || {}).length;
+  const c = palCache[periodo];
+  if (c && c.db === db && c.len === len && c.nj === nj) return c.res;
+  const res = calcularTrofeos("total", periodo);
+  palCache[periodo] = { db, len, nj, res };
+  return res;
+}
+function palmaresJugador(nombre) {
+  const temporadas = [], faltan = [];
+  const sacar = (periodo, num, prov) => {
+    const res = trofeosTemporada(periodo);
+    if (!res) { faltan.push(num); return; }
+    const items = [];
+    res.forEach(({ t, top }) => top.forEach((x, i) => { if (x.n === nombre) items.push({ t, i, v: x.v }); }));
+    items.sort((a, b) => a.i - b.i || TROFEOS.indexOf(a.t) - TROFEOS.indexOf(b.t));
+    temporadas.push({ num, prov, items });
+  };
+  sacar("temp1", temporadaNum, true);
+  for (let n = temporadaNum - 1; n >= 1; n--) sacar("arch:" + n, n, false);
+  return { temporadas, faltan };
+}
+function pintarPalmares() {
+  const nombre = nombreActual;
+  if (!nombre) return;
+  $("pal-nombre").textContent = `🏅 PALMARÉS DE ${nombre.toUpperCase()}`;
+  $("pal-sub").textContent = "Trofeos entregados al final de cada temporada · oro, plata y bronce";
+  const { temporadas, faltan } = palmaresJugador(nombre);
+  const cont = { oro: 0, plata: 0, bronce: 0 };
+  temporadas.forEach(t => { if (!t.prov) t.items.forEach(x => { cont[MEDALLAS[x.i].c]++; }); });
+  const resumen = $("pal-resumen"); resumen.textContent = "";
+  [["todos", "🏆", "Títulos", cont.oro + cont.plata + cont.bronce], ["oro", "🥇", "Oros", cont.oro], ["plata", "🥈", "Platas", cont.plata], ["bronce", "🥉", "Bronces", cont.bronce]].forEach(([k, e, t, n]) => {
+    const b = el("button", "pal-sum" + (palFiltro === k ? " activa" : "")); b.type = "button";
+    b.setAttribute("aria-pressed", String(palFiltro === k));
+    b.append(el("b", null, String(n)), el("span", null, `${e} ${t}`));
+    b.addEventListener("click", () => { palFiltro = k; pintarPalmares(); });
+    resumen.append(b);
+  });
+  const body = $("pal-body"); body.textContent = "";
+  let hay = false;
+  temporadas.forEach(t => {
+    const items = t.items.filter(x => palFiltro === "todos" || MEDALLAS[x.i].c === palFiltro);
+    if (!items.length) return;
+    hay = true;
+    const sec = el("section", "pal-temp" + (t.prov ? " prov" : ""));
+    const cab = el("div", "pal-cab");
+    const m = [0, 0, 0]; t.items.forEach(x => { m[x.i]++; });
+    const res = MEDALLAS.map((md, i) => m[i] ? `${md.m} ${m[i]}` : "").filter(Boolean).join(" · ");
+    cab.append(el("b", null, `${t.prov ? "⏳" : "🏆"} Temporada ${t.num}`), el("span", null, t.prov ? `Provisional · aún no cuenta${res ? " · " + res : ""}` : res));
+    sec.append(cab);
+    const grid = el("div", "pal-grid");
+    items.forEach(x => {
+      const ch = el("div", "pal-chapa " + MEDALLAS[x.i].c);
+      const valor = `${x.t.fmt ? x.t.fmt(x.v) : x.v} ${x.t.u}`;
+      ch.append(el("div", "pal-disco", x.t.e), el("b", null, x.t.noms[x.i]), el("small", null, valor));
+      ch.title = `${x.t.noms[x.i]} · Temporada ${t.num} · ${valor}${t.prov ? " (provisional)" : ""}`;
+      grid.append(ch);
+    });
+    sec.append(grid);
+    body.append(sec);
+  });
+  if (!hay) {
+    const nombreMed = { oro: "oros", plata: "platas", bronce: "bronces" }[palFiltro];
+    body.append(el("div", "pal-vacio", palFiltro === "todos"
+      ? "Todavía no ha ganado ningún trofeo. Los trofeos se entregan al terminar cada temporada y solo los tres primeros de cada categoría se llevan chapa."
+      : `Todavía no tiene ${nombreMed}.`));
+  }
+  if (faltan.length) body.append(el("div", "pal-aviso", `No se han podido cargar los datos de la${faltan.length > 1 ? "s temporadas" : " temporada"} ${faltan.sort((a, b) => a - b).join(", ")}: no aparecen en el palmarés.`));
+}
+function abrirPalmaresJugador(nombre) {
+  if (!nombre) return;
+  pedirPartidos();
+  nombreActual = nombre;
+  pintarPalmares();
+  $("modal-pal").classList.add("active");
+}
+function verPalmares() { $("modal").classList.remove("active"); cerrarPuntos(); cerrarAlbum(); abrirPalmaresJugador(nombreActual); }
+function cerrarPalmares() { $("modal-pal").classList.remove("active"); }
+
 
 // ---------- ÁLBUM DE CARTAS ESPECIALES DEL JUGADOR ----------
 const ALBUM_STORAGE_KEY = "maradroga_album_especiales_v1";
@@ -2361,7 +2487,7 @@ function abrirPuntosJugador(nombre) {
   const wrap = $("pts-chart-wrap"); wrap.scrollLeft = wrap.scrollWidth;     // empieza viendo el último partido
 }
 document.addEventListener("keydown", (e) => { if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && $("modal-trofeos").classList.contains("active")) { e.preventDefault(); cambiarModoTrofeos(e.key === "ArrowLeft" ? -1 : 1); } });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if ($("modal-lgj").classList.contains("active")) { cerrarJugadorLiga(); return; } cerrarPartidoLiga(); cerrarPuntos(); cerrarAlbum(); $("modal").classList.remove("active"); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if ($("modal-lgj").classList.contains("active")) { cerrarJugadorLiga(); return; } cerrarPartidoLiga(); cerrarPuntos(); cerrarAlbum(); cerrarPalmares(); $("modal").classList.remove("active"); } });
 
 // Tarjeta de un partido con los puntos de todos los jugadores (se usa en la pestaña Partidos y en el Once de la semana)
 function crearTarjetaPartido(partido) {
@@ -2854,9 +2980,9 @@ function cambiarModoTrofeos(paso) {
 
 // Totales de cada jugador (suma de todas sus modalidades, igual que la pestaña TOTAL). UNA entrada por ficha: no se unen fichas
 // por nombre, porque hay muchos jugadores distintos con el mismo nick (la unión de un mismo jugador ya la hace el bot).
-function jugadoresParaTrofeos(modo = "total") {
+function jugadoresParaTrofeos(modo = "total", db = dbGlobal) {
   const out = [];
-  Object.values(dbGlobal.jugadores || {}).forEach(j => {
+  Object.values((db || dbGlobal).jugadores || {}).forEach(j => {
     if (!j || !j.name) return;
     const r = { n: j.name, ficha: j, matches: 0, goals: 0, assists: 0, saves: 0, recoveries: 0, mvp: 0, autopases: 0, puntos: 0, bestStreak: 0, elo: 1000, wins: 0 };
     let sElo = 0, nElo = 0;
@@ -2874,15 +3000,17 @@ function jugadoresParaTrofeos(modo = "total") {
   return out;
 }
 
-// Veces que cada jugador ha entrado en el Once de la semana (siempre sobre la temporada en curso)
-function aparicionesOnce(modo = "total") {
-  const hist = dbGlobal.partidaHistorial || [];
-  const c = onceAparCache[modo];
+// Veces que cada jugador ha entrado en el Once de la semana en una temporada ("temp1" = la en curso, "arch:N" = una cerrada)
+function aparicionesOnce(modo = "total", periodo = "temp1") {
+  const db = periodo === "temp1" ? dbGlobal : (dbArchivo[periodo.slice(5)] || {});
+  const hist = db.partidaHistorial || [];
+  const clave = modo + "|" + periodo;
+  const c = onceAparCache[clave];
   if (c && c.ref === hist && c.len === hist.length) return c.datos;
   const guardado = tiempoFiltro;
   const cuenta = {};
   try {
-    tiempoFiltro = "temp1";
+    tiempoFiltro = periodo;
     const partidos = partidosParaOnce().filter(p => modo === "total" || p.modalidad === modo);
     const conPartidos = new Set(partidos.map(p => lunesDe(diaClave(p.timestamp))));
     semanasOnce(partidos).filter(w => conPartidos.has(w)).forEach(w => {
@@ -2890,13 +3018,21 @@ function aparicionesOnce(modo = "total") {
     });
   } catch (e) { console.warn("No se pudo calcular el Once de Oro:", e); }
   finally { tiempoFiltro = guardado; }
-  onceAparCache[modo] = { ref: hist, len: hist.length, datos: cuenta };
+  onceAparCache[clave] = { ref: hist, len: hist.length, datos: cuenta };
   return cuenta;
 }
 
-function calcularTrofeos(modo = "total") {
-  const jug = jugadoresParaTrofeos(modo);
-  const once = aparicionesOnce(modo);
+// Ganadores de cada trofeo en una temporada ("temp1" = la en curso, "arch:N" = una cerrada). Mientras se calcula, el periodo activo
+// es el de esa temporada (así la carta y el OVR del desempate del Once salen de sus partidos).
+function calcularTrofeos(modo = "total", periodo = "temp1") {
+  const guardado = tiempoFiltro;
+  tiempoFiltro = periodo;
+  try { return calcularTrofeosDe(modo, periodo); } finally { tiempoFiltro = guardado; }
+}
+function calcularTrofeosDe(modo, periodo) {
+  const db = periodo === "temp1" ? dbGlobal : (dbArchivo[periodo.slice(5)] || { jugadores: {}, partidaHistorial: [] });
+  const jug = jugadoresParaTrofeos(modo, db);
+  const once = aparicionesOnce(modo, periodo);
   // El Once se cuenta por nombre (así lo guarda el historial): si varios jugadores comparten nick no se puede saber de quién es cada aparición,
   // así que esos nicks no entran en el Once de Oro.
   const repetidos = {};
