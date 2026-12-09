@@ -314,7 +314,7 @@ td.name:hover .nm{text-decoration:underline}
 @keyframes fbEntra{0%{opacity:0;transform:translateX(26px) scale(.96)}100%{opacity:1;transform:none}}
 .fb-vacio{margin:auto;text-align:center;font-size:.78rem;opacity:.8;padding:0 10px}
 @media (prefers-reduced-motion:reduce){.flip-card{transition-duration:.01s}.flip-card.volteada .fb-fila{animation-duration:.01s;animation-delay:0s}}
-#modal .card-stats-grid,#modal-oc .card-stats-grid{width:320px;margin:10px auto 0;color:#fff;background:rgba(0,0,0,.55);font-size:.72rem;gap:3px 8px}
+#modal-oc .card-stats-grid{width:320px;margin:10px auto 0;color:#fff;background:rgba(0,0,0,.55);font-size:.72rem;gap:3px 8px}
 .pes-hexagon-container{display:flex;justify-content:center;align-items:center;margin:8px 0}
 .card-stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:0.8rem;font-weight:bold;background:rgba(255,255,255,0.3);padding:8px;border-radius:8px}
 
@@ -357,6 +357,18 @@ td.name:hover .nm{text-decoration:underline}
 .pl.clicable{cursor:pointer}
 .pl.clicable:hover{background:var(--soft)}
 .pl.clicable.mvp:hover{background:rgba(240,180,41,.3)}
+/* Perfil (carta): ventana rectangular como Puntos y Álbum, con la carta a la izquierda y las estadísticas a la derecha */
+.perfil-box{position:relative;width:min(760px,96vw);max-height:92vh;display:flex;flex-direction:column;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.5);overflow:hidden}
+.perfil-box .close-btn{top:10px;right:10px;z-index:3}
+.perfil-body{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;padding:16px 18px 18px;overflow-y:auto}
+.perfil-carta{background:var(--soft);border-radius:14px;padding:14px 14px 8px}
+.perfil-carta .flip-hint{color:var(--mut)}
+#modal .card-stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:auto;margin:0;padding:0;background:none;color:inherit;font-size:inherit;font-weight:inherit}
+#modal .cs{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+#modal .cs span{display:block;font-size:.66rem;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);font-weight:700}
+#modal .cs b{display:block;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.6rem;line-height:1.1}
+#modal .cs:last-child:nth-child(odd){grid-column:1/-1}
+@media(max-width:640px){.perfil-body{grid-template-columns:minmax(0,1fr)}.perfil-carta{justify-self:center}}
 .pts-box{position:relative;width:min(760px,96vw);max-height:92vh;display:flex;flex-direction:column;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.5);overflow:hidden}
 .pts-box .close-btn{top:10px;right:10px}
 .pts-head{padding:16px 18px 12px;background:linear-gradient(135deg,#0b2a5b,#1e5bb8);color:#fff}
@@ -617,9 +629,15 @@ td.name:hover .nm{text-decoration:underline}
 </main>
 
 <div class="modal-overlay" id="modal" onclick="$('modal').classList.remove('active')">
-  <div style="position:relative" onclick="event.stopPropagation()">
-    <button class="close-btn" onclick="$('modal').classList.remove('active')">✕</button>
-    <div class="vtabs"><button type="button" aria-selected="true">💎 Perfil</button><button type="button" aria-selected="false" onclick="verPuntos()">📊 Puntos</button><button type="button" aria-selected="false" onclick="verAlbum()">📖 Álbum</button></div>
+  <div class="perfil-box" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="perfil-nombre">
+    <button class="close-btn" onclick="$('modal').classList.remove('active')" aria-label="Cerrar">✕</button>
+    <div class="pts-head">
+      <h3 id="perfil-nombre">JUGADOR</h3>
+      <div class="per" id="perfil-periodo"></div>
+      <div class="vtabs"><button type="button" aria-selected="true">💎 Perfil</button><button type="button" aria-selected="false" onclick="verPuntos()">📊 Puntos</button><button type="button" aria-selected="false" onclick="verAlbum()">📖 Álbum</button></div>
+    </div>
+    <div class="perfil-body">
+    <div class="perfil-carta">
     <div class="flip-scene" id="flip-main" tabindex="0" role="button" aria-label="Girar la carta para ver los partidos"><div class="flip-card">
     <div class="fifa-card">
       <div class="fifa-inner">
@@ -648,7 +666,9 @@ td.name:hover .nm{text-decoration:underline}
     </div>
     </div></div>
     <div class="flip-hint">👆 Toca la carta para girarla</div>
+    </div>
     <div class="card-stats-grid" id="card-info"></div>
+    </div>
   </div>
 </div>
 
@@ -2061,17 +2081,16 @@ function abrirCarta(p) {
   $("pes-svg").innerHTML = generarSVGRomboPES(p.pes);
   $("card-pos").textContent = p.pes.pos || "–";
   ["rit","tir","pas","reg","def","fis"].forEach(k => { $("at-" + k).textContent = p.pes[k]; });
-  $("card-info").innerHTML = `
-    <div>🏆 ELO: ${p.elo}</div>
-    <div>🎮 PJ: ${p.matches} | 🥇 V: ${p.wins} | 🔥 Racha: ${p.bestStreak || 0}</div>
-    <div>⚽ Goles: ${p.goals}</div>
-    <div>🅰️ Asistencias: ${p.assists}</div>
-    <div>🧤 Paradas: ${p.saves}</div>
-    <div>🔒 Porterías 0: ${p.cleanSheets}</div>
-    <div>👟 Pases: ${passPct}%</div>
-    <div>⭐ MVPs: ${p.mvp}</div>
-    <div>🏅 Puntos: ${fmtPts(p.puntos || 0)}</div>
-  `;
+  $("perfil-nombre").textContent = p.name;
+  $("perfil-periodo").textContent = nombrePeriodo();
+  const cs = (ico, lab, val) => `<div class="cs"><span>${ico} ${lab}</span><b>${val}</b></div>`;
+  $("card-info").innerHTML =
+    cs("🏆", "ELO", p.elo) + cs("🏅", "Puntos", fmtPts(p.puntos || 0)) +
+    cs("🎮", "Partidos", p.matches) + cs("🥇", "Victorias", p.wins) +
+    cs("🔥", "Racha", p.bestStreak || 0) + cs("⚽", "Goles", p.goals) +
+    cs("🅰️", "Asistencias", p.assists) + cs("🧤", "Paradas", p.saves) +
+    cs("🔒", "Porterías 0", p.cleanSheets) + cs("👟", "Pases", passPct + "%") +
+    cs("⭐", "MVPs", p.mvp);
   prepararReverso($("flip-main"), p.ventanaCarta || ultimosPartidos(p.name, p.modo || "total"), p.name);
   $("modal").classList.add("active");
 }
