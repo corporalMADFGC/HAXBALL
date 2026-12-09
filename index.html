@@ -371,13 +371,14 @@ td.name:hover .nm{text-decoration:underline}
 .pal-cab b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.25rem;text-transform:uppercase;letter-spacing:.5px}
 .pal-cab span{font-size:.72rem;color:var(--mut);font-weight:600}
 .pal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
-.pal-chapa{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:10px 6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.pal-chapa{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:10px 6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
 .pal-disco{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.75rem;border:2px solid;box-shadow:inset 0 2px 4px rgba(255,255,255,.55),0 2px 6px rgba(0,0,0,.35);margin-bottom:3px}
 .pal-chapa.oro .pal-disco{background:radial-gradient(circle at 35% 30%,#fff3b0,#f5c518 55%,#b8860b);border-color:#8a6508}
 .pal-chapa.plata .pal-disco{background:radial-gradient(circle at 35% 30%,#ffffff,#cfd6de 55%,#8e99a6);border-color:#6f7a87}
 .pal-chapa.bronce .pal-disco{background:radial-gradient(circle at 35% 30%,#f3c9a2,#cd7f32 55%,#8a4f1a);border-color:#6b3d12}
 .pal-chapa b{font-size:.74rem;line-height:1.15}
 .pal-chapa small{font-size:.66rem;color:var(--mut);font-weight:600}
+.pal-full{position:absolute;top:4px;left:6px;font-size:.55rem;font-weight:700;color:var(--mut);line-height:1;letter-spacing:.2px}
 .pal-temp.prov .pal-chapa{border-style:dashed}
 .pal-temp.prov .pal-disco{border-style:dashed;opacity:.8}
 .pal-vacio{text-align:center;color:var(--mut);font-size:.85rem;padding:36px 14px}
@@ -1989,27 +1990,30 @@ function verAlbum() { $("modal").classList.remove("active"); cerrarPuntos(); cer
 function cerrarAlbum() { $("modal-album").classList.remove("active"); }
 // ---------- PALMARÉS de cada jugador: chapas (oro, plata, bronce) de los trofeos ganados temporada a temporada ----------
 // Cuentan los trofeos de las temporadas cerradas (los que ya se han entregado). La temporada en curso se enseña aparte, como provisional.
-// Se usan los trofeos de la modalidad TOTAL; empates, mínimos y desempates son los de la vitrina de Trofeos.
+// Se usan los trofeos de la modalidad TOTAL y también los de FULL (marcados con "(full)"); empates, mínimos y desempates son los de la vitrina de Trofeos.
 let palFiltro = "todos";        // todos · oro · plata · bronce
 const palCache = {};
-function trofeosTemporada(periodo) {
+function trofeosTemporada(periodo, modo = "total") {
   const db = periodo === "temp1" ? dbGlobal : dbArchivo[periodo.slice(5)];
   if (!db) return null;
   const len = (db.partidaHistorial || []).length, nj = Object.keys(db.jugadores || {}).length;
-  const c = palCache[periodo];
+  const clave = periodo + "|" + modo;
+  const c = palCache[clave];
   if (c && c.db === db && c.len === len && c.nj === nj) return c.res;
-  const res = calcularTrofeos("total", periodo);
-  palCache[periodo] = { db, len, nj, res };
+  const res = calcularTrofeos(modo, periodo);
+  palCache[clave] = { db, len, nj, res };
   return res;
 }
 function palmaresJugador(nombre) {
   const temporadas = [], faltan = [];
   const sacar = (periodo, num, prov) => {
-    const res = trofeosTemporada(periodo);
-    if (!res) { faltan.push(num); return; }
+    const resTotal = trofeosTemporada(periodo, "total");
+    if (!resTotal) { faltan.push(num); return; }
     const items = [];
-    res.forEach(({ t, top }) => top.forEach((x, i) => { if (x.n === nombre) items.push({ t, i, v: x.v }); }));
-    items.sort((a, b) => a.i - b.i || TROFEOS.indexOf(a.t) - TROFEOS.indexOf(b.t));
+    [["total", resTotal], ["full", trofeosTemporada(periodo, "full")]].forEach(([modo, res]) => {
+      (res || []).forEach(({ t, top }) => top.forEach((x, i) => { if (x.n === nombre) items.push({ t, i, v: x.v, modo }); }));
+    });
+    items.sort((a, b) => a.i - b.i || (a.modo === b.modo ? 0 : a.modo === "total" ? -1 : 1) || TROFEOS.indexOf(a.t) - TROFEOS.indexOf(b.t));
     temporadas.push({ num, prov, items });
   };
   sacar("temp1", temporadaNum, true);
@@ -2048,8 +2052,9 @@ function pintarPalmares() {
     items.forEach(x => {
       const ch = el("div", "pal-chapa " + MEDALLAS[x.i].c);
       const valor = `${x.t.fmt ? x.t.fmt(x.v) : x.v} ${x.t.u}`;
+      if (x.modo === "full") ch.append(el("span", "pal-full", "(full)"));
       ch.append(el("div", "pal-disco", x.t.e), el("b", null, x.t.noms[x.i]), el("small", null, valor));
-      ch.title = `${x.t.noms[x.i]} · Temporada ${t.num} · ${valor}${t.prov ? " (provisional)" : ""}`;
+      ch.title = `${x.t.noms[x.i]}${x.modo === "full" ? " (full)" : ""} · Temporada ${t.num} · ${valor}${t.prov ? " (provisional)" : ""}`;
       grid.append(ch);
     });
     sec.append(grid);
