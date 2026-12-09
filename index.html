@@ -364,7 +364,20 @@ td.name:hover .nm{text-decoration:underline}
 .perfil-carta{background:var(--soft);border-radius:14px;padding:14px 14px 8px}
 .perfil-carta .flip-hint{color:var(--mut)}
 #modal .card-stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:auto;margin:0;padding:0;background:none;color:inherit;font-size:inherit;font-weight:inherit}
-#modal .cs{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.perfil-der{display:flex;flex-direction:column;gap:12px;min-width:0}
+.perfil-modo{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:7px 10px}
+.perfil-modo[hidden]{display:none}
+.pm-flecha{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:2px solid #f0b429;background:#0b2a5b;color:#ffe58a;font-size:.9rem;cursor:pointer;transition:transform .12s,background .12s}
+.pm-flecha:hover,.pm-flecha:focus-visible{background:#f0b429;color:#12233f;transform:scale(1.1);outline:none}
+.pm-centro{text-align:center;line-height:1.1}
+.pm-centro small{display:block;font-size:.62rem;letter-spacing:1.4px;font-weight:700;color:var(--mut)}
+.pm-centro b{display:block;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.55rem;letter-spacing:2px}
+#modal .cs{position:relative;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 46px 8px 10px}
+#modal .rk{position:absolute;top:50%;right:9px;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:.86rem;line-height:1;background:#fff;color:#000;border:1px solid #aab4c2;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+#modal .rk1{background:radial-gradient(circle at 35% 30%,#fff3b0,#f5c518 55%,#b8860b);border-color:#8a6508}
+#modal .rk2{background:radial-gradient(circle at 35% 30%,#ffffff,#cfd6de 55%,#8e99a6);border-color:#6f7a87}
+#modal .rk3{background:radial-gradient(circle at 35% 30%,#f3c9a2,#cd7f32 55%,#8a4f1a);border-color:#6b3d12}
+#modal .rk-s{font-size:.66rem}
 #modal .cs span{display:block;font-size:.66rem;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);font-weight:700}
 #modal .cs b{display:block;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.6rem;line-height:1.1}
 #modal .cs:last-child:nth-child(odd){grid-column:1/-1}
@@ -667,7 +680,14 @@ td.name:hover .nm{text-decoration:underline}
     </div></div>
     <div class="flip-hint">👆 Toca la carta para girarla</div>
     </div>
-    <div class="card-stats-grid" id="card-info"></div>
+    <div class="perfil-der">
+      <div class="perfil-modo" id="perfil-modo">
+        <button type="button" class="pm-flecha" onclick="cambiarModoPerfil(-1)" aria-label="Modalidad anterior">◀</button>
+        <div class="pm-centro"><small>MODALIDAD</small><b id="perfil-modo-txt">TOTAL</b></div>
+        <button type="button" class="pm-flecha" onclick="cambiarModoPerfil(1)" aria-label="Modalidad siguiente">▶</button>
+      </div>
+      <div class="card-stats-grid" id="card-info"></div>
+    </div>
     </div>
   </div>
 </div>
@@ -1793,7 +1813,8 @@ function generarSVGRomboPES(stats) {
   return `${gridLines}<polygon points="${polyPts.join(" ")}" fill="rgba(30,91,184,0.5)" stroke="#1e5bb8" stroke-width="2"/>${labelTags}`;
 }
 
-function obtenerVistaJugador(p, modo) {
+// Estadísticas de un jugador en una modalidad (sin los atributos de la carta, que son más costosos de calcular)
+function agregarStats(p, modo) {
   const mods = p.modalidades || {};
   let targetKeys = modo === "total" ? Object.keys(mods) : [modo];
   let r = { 
@@ -1831,6 +1852,12 @@ function obtenerVistaJugador(p, modo) {
   r.modo = modo;
   r.avatar = p.avatar || p.name.substring(0, 2).toUpperCase();
   
+  return r;
+}
+
+function obtenerVistaJugador(p, modo) {
+  const r = agregarStats(p, modo);
+  if (!r) return null;
   const calc = calcularAtributosPES(r, p.name, modo);
   r.pes = calc;
   r.ovr = calc.ovr;
@@ -1887,7 +1914,7 @@ function pintarKpis(listaJugadores) {
 }
 
 let nombreActual = null;
-function vistaPorNombre(nombre) {
+function vistaPorNombre(nombre, modo = "total") {
   // Busca al jugador en el periodo mostrado y, si no está (p. ej. no tiene stats en ese periodo), en la temporada completa.
   const fuentes = [procesarDatosFiltrados(), Object.values(dbActiva().jugadores || {}), Object.values(dbGlobal.jugadores || {})];
   for (const lista of fuentes) {
@@ -1895,7 +1922,7 @@ function vistaPorNombre(nombre) {
     let mejor = null;
     for (const j of lista) {
       if (!j || j.name !== nombre) continue;
-      const v = obtenerVistaJugador(j, "total");
+      const v = obtenerVistaJugador(j, modo);
       if (v && (!mejor || v.matches > mejor.matches)) mejor = v;
     }
     if (mejor) return derivar(mejor);
@@ -1904,14 +1931,15 @@ function vistaPorNombre(nombre) {
   const r = { matches: 0, wins: 0, goals: 0, assists: 0, ownGoals: 0, saves: 0, cleanSheets: 0, passesTotal: 0, passesCompleted: 0,
               recoveries: 0, mvp: 0, puntos: 0, autopases: 0, streak: 0, bestStreak: 0, elo: 1000,
               name: nombre, avatar: String(nombre).substring(0, 2).toUpperCase() };
-  const calc = calcularAtributosPES(r, nombre, "total");
+  r.modo = modo;
+  const calc = calcularAtributosPES(r, nombre, modo);
   r.pes = calc; r.ovr = calc.ovr;
   return derivar(r);
 }
 function verPerfil() {
   const nombre = nombreActual;
   if (!nombre) return;
-  const v = vistaPorNombre(nombre);
+  const v = vistaPorNombre(nombre, perfilModo);
   cerrarPuntos();
   cerrarAlbum();
   if (v) abrirCarta(v);
@@ -2069,6 +2097,41 @@ function abrirAlbumJugador(nombre) {
   $("modal-album").classList.add("active");
 }
 
+// ---------- Perfil: estadísticas con la posición del jugador en cada una, por modalidad ----------
+let perfilModo = "total";
+const PERFIL_STATS = [["elo", "🏆", "ELO"], ["puntos", "🏅", "Puntos"], ["matches", "🎮", "Partidos"], ["wins", "🥇", "Victorias"],
+  ["bestStreak", "🔥", "Racha"], ["goals", "⚽", "Goles"], ["assists", "🅰️", "Asistencias"], ["saves", "🧤", "Paradas"],
+  ["cleanSheets", "🔒", "Porterías 0"], ["passPct", "👟", "Pases"], ["mvp", "⭐", "MVPs"]];
+
+// Puesto de un jugador en cada estadística de la modalidad, con el mismo orden que la tabla (valor, luego ELO, luego nombre)
+function rangosPerfil(nombre, modo) {
+  const pool = [];
+  procesarDatosFiltrados().forEach(f => { const v = f && agregarStats(f, modo); if (v) pool.push(derivar(v)); });
+  let mia = null;
+  pool.forEach(v => { if (v.name === nombre && (!mia || v.matches > mia.matches)) mia = v; });
+  if (!mia) return null;
+  const delante = (a, b, k) => {
+    const d = valorOrden(a, k) - valorOrden(b, k);
+    if (d) return d > 0;
+    if (a.elo !== b.elo) return a.elo > b.elo;
+    return a.name.localeCompare(b.name) < 0;
+  };
+  const out = {};
+  PERFIL_STATS.forEach(([k]) => {
+    let pos = 1;
+    for (const v of pool) if (v !== mia && delante(v, mia, k)) pos++;
+    out[k] = pos;
+  });
+  return out;
+}
+
+function cambiarModoPerfil(paso) {
+  const modos = TABS_LISTA;
+  const nuevo = modos[(modos.indexOf(perfilModo) + paso + modos.length) % modos.length];
+  const v = vistaPorNombre(nombreActual, nuevo);
+  if (v) abrirCarta(v);
+}
+
 function abrirCarta(p) {
   nombreActual = p.name;
   $("card-note").textContent = "Atributos: últimos 10 partidos · FIS: todos";
@@ -2083,14 +2146,17 @@ function abrirCarta(p) {
   ["rit","tir","pas","reg","def","fis"].forEach(k => { $("at-" + k).textContent = p.pes[k]; });
   $("perfil-nombre").textContent = p.name;
   $("perfil-periodo").textContent = nombrePeriodo();
-  const cs = (ico, lab, val) => `<div class="cs"><span>${ico} ${lab}</span><b>${val}</b></div>`;
-  $("card-info").innerHTML =
-    cs("🏆", "ELO", p.elo) + cs("🏅", "Puntos", fmtPts(p.puntos || 0)) +
-    cs("🎮", "Partidos", p.matches) + cs("🥇", "Victorias", p.wins) +
-    cs("🔥", "Racha", p.bestStreak || 0) + cs("⚽", "Goles", p.goals) +
-    cs("🅰️", "Asistencias", p.assists) + cs("🧤", "Paradas", p.saves) +
-    cs("🔒", "Porterías 0", p.cleanSheets) + cs("👟", "Pases", passPct + "%") +
-    cs("⭐", "MVPs", p.mvp);
+  perfilModo = p.modo || "total";
+  $("perfil-modo-txt").textContent = perfilModo.toUpperCase();
+  $("perfil-modo").hidden = !!p.especial;                  // las cartas especiales son fijas: no tienen selector de modalidad
+  const rk = rangosPerfil(p.name, perfilModo) || {};
+  const valores = { elo: p.elo, puntos: fmtPts(p.puntos || 0), matches: p.matches, wins: p.wins, bestStreak: p.bestStreak || 0, goals: p.goals,
+                    assists: p.assists, saves: p.saves, cleanSheets: p.cleanSheets, passPct: passPct + "%", mvp: p.mvp };
+  $("card-info").innerHTML = PERFIL_STATS.map(([k, ico, lab]) => {
+    const pos = rk[k];
+    const circulo = pos ? `<i class="rk${pos <= 3 ? " rk" + pos : ""}${pos > 999 ? " rk-s" : ""}" title="Puesto ${pos} en ${lab} (${perfilModo.toUpperCase()})">${pos}</i>` : "";
+    return `<div class="cs"><span>${ico} ${lab}</span><b>${valores[k]}</b>${circulo}</div>`;
+  }).join("");
   prepararReverso($("flip-main"), p.ventanaCarta || ultimosPartidos(p.name, p.modo || "total"), p.name);
   $("modal").classList.add("active");
 }
@@ -2687,6 +2753,7 @@ function abrirCartaEspecial(tipo, pos, item) {
   v.pes = { ...item.w, pos: pos.s, tendencia: null };
   v.ovr = Math.round(item.media);
   v.ventanaCarta = item.ventana || [];
+  v.especial = true;
   abrirCarta(v);
   document.querySelector("#modal .fifa-card").className = "fifa-card t-" + tipo.k;
   $("card-note").textContent = `${tipo.t.toUpperCase()} · conseguida el ${fmtFechaEsp(item.ts)} · media de 3 atributos en 10 partidos`;
