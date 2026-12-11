@@ -116,6 +116,8 @@ table.lg-t{min-width:640px;font-size:.9rem;border-collapse:collapse;width:100%}
 .lg-gol .lgm-j>b{flex:0 0 auto}
 .lg-gol{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .lg-gol .lgm-j{padding:10px 14px}
+.lg-gol.lg-scroll{max-height:470px;overflow-y:auto}
+.lg-gol-mas{margin-top:10px}
 .lg-gol .lgm-j:first-child{background:color-mix(in srgb,#f0b429 14%,transparent)}
 .lgm-box{position:relative;width:min(620px,96vw);max-height:92vh;display:flex;flex-direction:column;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.5);overflow:hidden}
 .lgm-box .close-btn{top:10px;right:10px;z-index:3}
@@ -660,6 +662,7 @@ td.name:hover .nm{text-decoration:underline}
   <div class="wrap" id="wrap-ranking">
     <table><thead id="head"></thead><tbody id="rows"></tbody></table>
     <div class="empty" id="empty" hidden>No se encontraron registros en este periodo.</div>
+    <button type="button" class="more" id="more-rank" hidden onclick="rankLimit+=30;render()"></button>
   </div>
 
   <div id="especiales-view" hidden></div>
@@ -894,6 +897,7 @@ let minPJ = 0;
 // Vista de partidos
 let matchMod = "todas";
 let matchLimit = 20;
+let rankLimit = 30, rankFirma = "";   // clasificación principal: salen 30 jugadores y cada "Ver más" añade 30
 
 // Columnas de la tabla (k = campo por el que se puede ordenar)
 const COLS = [
@@ -1241,6 +1245,25 @@ function abrirRankingEquipo(k) {
   cuerpo.append(tit, r);
   $("modal-lg").classList.add("active");
 }
+// Goleadores: salen 10; cada "Ver más" enseña 10 más y, a partir de los 20, la lista pasa a tener barra de desplazamiento
+const ligaGolEst = { clubs: { n: 10 }, totales: { n: 10 } };
+function listaGoleadores(items, est, vacio, filaFn) {
+  const wrap = el("div");
+  const box = el("div", "lg-gol");
+  const mas = el("button", "more lg-gol-mas"); mas.type = "button";
+  const pintar = () => {
+    box.textContent = "";
+    items.slice(0, est.n).forEach((x, i) => box.append(filaFn(x, i)));
+    box.classList.toggle("lg-scroll", est.n > 20);
+    mas.hidden = items.length <= est.n;
+    mas.textContent = `Ver más (${Math.min(10, items.length - est.n)} más)`;
+  };
+  if (!items.length) { box.append(vacio()); wrap.append(box); return wrap; }
+  mas.addEventListener("click", () => { est.n += 10; pintar(); });
+  pintar();
+  wrap.append(box, mas);
+  return wrap;
+}
 function pintarLigaGoleadores(cont) {
   // Nombre que se muestra: el actual (el de los totales); si no aparece, el que tenía en la jornada
   const nomActual = {}, nomGlobal = {};
@@ -1268,22 +1291,17 @@ function pintarLigaGoleadores(cont) {
 
   const izq = el("section");
   izq.append(el("h3", null, "Goles en clubs"), el("p", "lg-nota", "Goles con cada equipo. Si un jugador ha marcado con varios, sale una vez con cada uno."));
-  const box1 = el("div", "lg-gol");
-  if (!filas.length) box1.append(vacio());
-  else filas.forEach((f, i) => {
+  izq.append(listaGoleadores(filas, ligaGolEst.clubs, vacio, (f, i) => {
     const fila = el("div", "lgm-j"), n = el("div", "lgm-nom");
     n.append(ligaEscudo(f.k), el("span", null, f.nom));
     fila.append(el("span", "lgm-pos", String(i + 1)), n, el("b", null, `${f.goles}⚽`));
     hacerClicableJugador(fila, f.nom);
-    box1.append(fila);
-  });
-  izq.append(box1);
+    return fila;
+  }));
 
   const der = el("section");
   der.append(el("h3", null, "Goles totales"), el("p", "lg-nota", "Todos los goles de cada jugador y los equipos con los que los ha marcado (primero, con el que más)."));
-  const box2 = el("div", "lg-gol");
-  if (!tot.length) box2.append(vacio());
-  else tot.forEach((j, i) => {
+  der.append(listaGoleadores(tot, ligaGolEst.totales, vacio, (j, i) => {
     const fila = el("div", "lgm-j"), n = el("div", "lg-gtot"), escs = el("div", "lg-escs");
     j.eqs.slice(0, 20).forEach(e => {
       const g = el("span", "lg-escg");
@@ -1294,9 +1312,8 @@ function pintarLigaGoleadores(cont) {
     n.append(el("span", null, j.nom), escs);
     fila.append(el("span", "lgm-pos", String(i + 1)), n, el("b", null, `${j.goles}⚽`));
     hacerClicableJugador(fila, j.nom);
-    box2.append(fila);
-  });
-  der.append(box2);
+    return fila;
+  }));
 
   grid.append(izq, der);
   cont.append(grid);
@@ -2694,6 +2711,10 @@ function render() {
 
   pintarKpis(datosJugadores.length);
   pintarPodio(list);
+  const firmaRank = [tab, tiempoFiltro, sortKey, sortDir, minPJ, filtroTexto].join("|");
+  if (firmaRank !== rankFirma) { rankFirma = firmaRank; rankLimit = 30; }       // al cambiar modalidad, periodo, orden o búsqueda se vuelve a los 30 primeros
+  $("more-rank").hidden = list.length <= rankLimit;
+  $("more-rank").textContent = `Ver más jugadores (${Math.min(30, list.length - rankLimit)} más)`;
 
   // cabecera: clic en una columna para ordenar
   const hr = document.createElement("tr");
@@ -2716,7 +2737,7 @@ function render() {
     $("empty").hidden = true;
     const medallas = ["🥇", "🥈", "🥉"];
     const palm = contadorPalmares();
-    list.forEach((p, i) => {
+    list.slice(0, rankLimit).forEach((p, i) => {
       const tr = document.createElement("tr");
       if (i === 0) tr.className = "top";
 
