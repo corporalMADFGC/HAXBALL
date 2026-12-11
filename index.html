@@ -210,6 +210,12 @@ td.pos{color:var(--mut);width:1%;font-weight:700;text-align:center}
 tr.top td.pos{color:var(--gold)}
 td.name{font-weight:600;cursor:pointer;color:var(--blue)}
 td.name:hover .nm{text-decoration:underline}
+/* Chapas de palmarés junto al nombre: círculo dorado (oros), plateado (platas) y bronce (bronces) con el número de títulos dentro */
+.pal-ins{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}
+.pal-ins i{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 3px;box-sizing:border-box;border-radius:11px;font-style:normal;font-size:.72rem;font-weight:800;line-height:1;border:2px solid;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.pal-ins i.oro{background:radial-gradient(circle at 35% 30%,#fff3b8,#f0b429 70%);border-color:#b07800;color:#3a2a00}
+.pal-ins i.plata{background:radial-gradient(circle at 35% 30%,#fafafa,#aab2bd 70%);border-color:#6b7280;color:#1f2937}
+.pal-ins i.bronce{background:radial-gradient(circle at 35% 30%,#f3c08e,#b8692b 70%);border-color:#8a4a17;color:#fff}
 .avs{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;align-items:center;justify-content:center;font-size:.65rem;font-weight:800;margin-right:8px;vertical-align:middle}
 .bar-wr{display:inline-block;width:46px;height:6px;border-radius:3px;background:var(--line);vertical-align:middle;margin-left:6px;overflow:hidden}
 .bar-wr i{display:block;height:100%;background:var(--green)}
@@ -893,7 +899,7 @@ let matchLimit = 20;
 const COLS = [
   { k: "puntos", t: "PTS" }, { k: "ovr", t: "OVR" }, { k: "matches", t: "PJ" }, { k: "wins", t: "V" }, { k: "bestStreak", t: "Racha" }, { k: "winPct", t: "% V" },
   { k: "goals", t: "Goles" }, { k: "assists", t: "Asist." }, { k: "ga", t: "G+A" },
-  { k: "saves", t: "Paradas" }, { k: "recoveries", t: "Robos" }, { k: "passPct", t: "Pases (%)" },
+  { k: "saves", t: "Paradas" }, { k: "conceded", t: "GR(GK)" }, { k: "recoveries", t: "Robos" }, { k: "passPct", t: "Pases (%)" },
   { k: "mvp", t: "MVP" }, { k: "autopases", t: "Autop." }, { k: "elo", t: "ELO" }
 ];
 // Opciones del selector (las columnas + algunas extra)
@@ -902,7 +908,7 @@ const SORT_OPTS = [
   { k: "wins", t: "Victorias" }, { k: "bestStreak", t: "Máxima racha" }, { k: "winPct", t: "% de victorias" },
   { k: "goals", t: "Goles" }, { k: "assists", t: "Asistencias" }, { k: "ga", t: "Goles + Asistencias" },
   { k: "gpm", t: "Goles por partido" }, { k: "mvp", t: "MVP" }, { k: "autopases", t: "Autopases" },
-  { k: "saves", t: "Paradas" }, { k: "cleanSheets", t: "Porterías a cero" },
+  { k: "saves", t: "Paradas" }, { k: "conceded", t: "GR(GK) · goles recibidos de portero" }, { k: "cleanSheets", t: "Porterías a cero" },
   { k: "recoveries", t: "Robos" }, { k: "passPct", t: "% de pases" }
 ];
 
@@ -1693,7 +1699,7 @@ function procesarDatosFiltrados() {
         mapaJugadores[k] = { name: p.name, avatar: p.name.substring(0, 2).toUpperCase(), modalidades: {} };
       }
       if (!mapaJugadores[k].modalidades[mod]) {
-        mapaJugadores[k].modalidades[mod] = { matches: 0, wins: 0, goals: 0, assists: 0, ownGoals: 0, elo: 1000, saves: 0, cleanSheets: 0, passesTotal: 0, passesCompleted: 0, recoveries: 0, mvp: 0, puntos: 0, autopases: 0, streak: 0, bestStreak: 0 };
+        mapaJugadores[k].modalidades[mod] = { matches: 0, wins: 0, goals: 0, assists: 0, ownGoals: 0, elo: 1000, saves: 0, cleanSheets: 0, conceded: 0, passesTotal: 0, passesCompleted: 0, recoveries: 0, mvp: 0, puntos: 0, autopases: 0, streak: 0, bestStreak: 0 };
       }
       const m = mapaJugadores[k].modalidades[mod];
       if (typeof p.puntosMVP === "number") m.puntos += p.puntosMVP;
@@ -1702,6 +1708,7 @@ function procesarDatosFiltrados() {
       m.assists += (p.assists || 0);
       m.ownGoals += (p.ownGoals || 0);
       m.saves += (p.saves || 0);
+      m.conceded += (p.conceded || 0);
       m.recoveries += (p.recoveries || 0);
       m.autopases += (p.autopases || 0);
       m.passesTotal += (p.passesTotal || 0);
@@ -1859,7 +1866,7 @@ function agregarStats(p, modo) {
   let targetKeys = modo === "total" ? Object.keys(mods) : [modo];
   let r = { 
     matches: 0, wins: 0, goals: 0, assists: 0, ownGoals: 0, 
-    saves: 0, cleanSheets: 0, passesTotal: 0, passesCompleted: 0, 
+    saves: 0, cleanSheets: 0, conceded: 0, passesTotal: 0, passesCompleted: 0, 
     recoveries: 0, mvp: 0, puntos: 0, autopases: 0, streak: 0, bestStreak: 0, elo: 1000 
   };
   let totalElo = 0, countElo = 0, maxStreak = 0;
@@ -1874,6 +1881,7 @@ function agregarStats(p, modo) {
     r.ownGoals += (m.ownGoals || 0);
     r.saves += (m.saves || 0);
     r.cleanSheets += (m.cleanSheets || 0);
+    r.conceded += (m.conceded || 0);
     r.passesTotal += (m.passesTotal || 0);
     r.passesCompleted += (m.passesCompleted || 0);
     r.recoveries += (m.recoveries || 0);
@@ -1968,7 +1976,7 @@ function vistaPorNombre(nombre, modo = "total") {
     if (mejor) return derivar(mejor);
   }
   // Sin estadísticas en ningún sitio: carta en blanco en vez de no hacer nada
-  const r = { matches: 0, wins: 0, goals: 0, assists: 0, ownGoals: 0, saves: 0, cleanSheets: 0, passesTotal: 0, passesCompleted: 0,
+  const r = { matches: 0, wins: 0, goals: 0, assists: 0, ownGoals: 0, saves: 0, cleanSheets: 0, conceded: 0, passesTotal: 0, passesCompleted: 0,
               recoveries: 0, mvp: 0, puntos: 0, autopases: 0, streak: 0, bestStreak: 0, elo: 1000,
               name: nombre, avatar: String(nombre).substring(0, 2).toUpperCase() };
   r.modo = modo;
@@ -2019,6 +2027,22 @@ function palmaresJugador(nombre) {
   sacar("temp1", temporadaNum, true);
   for (let n = temporadaNum - 1; n >= 1; n--) sacar("arch:" + n, n, false);
   return { temporadas, faltan };
+}
+// Cuántos oros, platas y bronces tiene cada jugador (solo temporadas cerradas, modalidades total y full): { nombre: { oro, plata, bronce } }
+function contadorPalmares() {
+  const cont = {};
+  try {
+    for (let n = temporadaNum - 1; n >= 1; n--) {
+      ["total", "full"].forEach(modo => {
+        (trofeosTemporada("arch:" + n, modo) || []).forEach(({ top }) => top.forEach((x, i) => {
+          if (!MEDALLAS[i]) return;
+          const c = cont[x.n] || (cont[x.n] = { oro: 0, plata: 0, bronce: 0 });
+          c[MEDALLAS[i].c]++;
+        }));
+      });
+    }
+  } catch (e) { console.warn("Palmarés en la tabla:", e); }
+  return cont;
 }
 function pintarPalmares() {
   const nombre = nombreActual;
@@ -2691,6 +2715,7 @@ function render() {
   } else {
     $("empty").hidden = true;
     const medallas = ["🥇", "🥈", "🥉"];
+    const palm = contadorPalmares();
     list.forEach((p, i) => {
       const tr = document.createElement("tr");
       if (i === 0) tr.className = "top";
@@ -2699,6 +2724,15 @@ function render() {
 
       const nm = document.createElement("td"); nm.className = "name";
       nm.append(el("span", "avs", p.avatar), el("span", "nm", p.name));
+      const pj = palm[p.name];
+      if (pj && (pj.oro || pj.plata || pj.bronce)) {
+        const ins = el("span", "pal-ins");
+        [["oro", "🥇 Oros"], ["plata", "🥈 Platas"], ["bronce", "🥉 Bronces"]].forEach(([c, tt]) => {
+          if (pj[c]) { const b = el("i", c, String(pj[c])); b.title = `${tt}: ${pj[c]} (palmarés)`; ins.append(b); }
+        });
+        ins.addEventListener("click", (ev) => { ev.stopPropagation(); abrirPalmaresJugador(p.name); });
+        nm.append(ins);
+      }
       nm.addEventListener("click", () => abrirCarta(p));
       tr.append(nm);
 
@@ -2880,7 +2914,7 @@ function listaEspeciales() {
 function abrirCartaEspecial(tipo, pos, item) {
   // La ficha muestra los atributos del momento en que se ganó la carta; los datos de abajo (PJ, goles…) son los actuales.
   const base = dbGlobal.jugadores ? Object.values(dbGlobal.jugadores).filter(j => j && j.name === item.nombre).map(j => obtenerVistaJugador(j, "total")).filter(Boolean).sort((a, b) => b.matches - a.matches)[0] : null;
-  const v = derivar(Object.assign(base ? { ...base } : { matches: 0, wins: 0, goals: 0, assists: 0, ownGoals: 0, saves: 0, cleanSheets: 0, passesTotal: 0, passesCompleted: 0, recoveries: 0, mvp: 0, puntos: 0, autopases: 0, streak: 0, bestStreak: 0, elo: 1000 }, { name: item.nombre, avatar: item.avatar }));
+  const v = derivar(Object.assign(base ? { ...base } : { matches: 0, wins: 0, goals: 0, assists: 0, ownGoals: 0, saves: 0, cleanSheets: 0, conceded: 0, passesTotal: 0, passesCompleted: 0, recoveries: 0, mvp: 0, puntos: 0, autopases: 0, streak: 0, bestStreak: 0, elo: 1000 }, { name: item.nombre, avatar: item.avatar }));
   v.pes = { ...item.w, pos: pos.s, tendencia: null };
   v.ovr = Math.round(item.media);
   v.ventanaCarta = item.ventana || [];
