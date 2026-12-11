@@ -2045,19 +2045,21 @@ function palmaresJugador(nombre) {
   for (let n = temporadaNum - 1; n >= 1; n--) sacar("arch:" + n, n, false);
   return { temporadas, faltan };
 }
-// Cuántos oros, platas y bronces tiene cada jugador (solo temporadas cerradas, modalidades total y full): { nombre: { oro, plata, bronce } }
+// Cuántos oros, platas y bronces tiene cada jugador (temporadas cerradas y la en curso, modalidades total y full): { nombre: { oro, plata, bronce } }
 function contadorPalmares() {
   const cont = {};
   try {
-    for (let n = temporadaNum - 1; n >= 1; n--) {
+    const periodos = ["temp1"];                                                  // la temporada en curso (provisional) también cuenta
+    for (let n = temporadaNum - 1; n >= 1; n--) periodos.push("arch:" + n);
+    periodos.forEach(per => {
       ["total", "full"].forEach(modo => {
-        (trofeosTemporada("arch:" + n, modo) || []).forEach(({ top }) => top.forEach((x, i) => {
+        (trofeosTemporada(per, modo) || []).forEach(({ top }) => top.forEach((x, i) => {
           if (!MEDALLAS[i]) return;
           const c = cont[x.n] || (cont[x.n] = { oro: 0, plata: 0, bronce: 0 });
           c[MEDALLAS[i].c]++;
         }));
       });
-    }
+    });
   } catch (e) { console.warn("Palmarés en la tabla:", e); }
   return cont;
 }
