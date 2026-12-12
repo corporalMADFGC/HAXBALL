@@ -181,6 +181,11 @@ table.lg-t{min-width:640px;font-size:.9rem;border-collapse:collapse;width:100%}
 
 /* BARRA DE CONTROLES */
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
+.ac{flex:1;min-width:150px;position:relative;display:flex}
+.ac-lista{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:30;margin:0;padding:4px;list-style:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);max-height:300px;overflow-y:auto}
+.ac-lista li{padding:8px 10px;border-radius:7px;cursor:pointer;font-size:.88rem;font-weight:600}
+.ac-lista li:hover,.ac-lista li[aria-selected="true"]{background:var(--soft);color:var(--blue)}
+.oculto-tag{margin-left:8px;font-size:.7rem;font-weight:700;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
 .bar input{flex:1;min-width:150px;font-size:.85rem;padding:7px 12px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ctl label{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--mut);font-weight:600}
@@ -649,7 +654,11 @@ td.name:hover .nm{text-decoration:underline}
   <div class="tabs" id="tabs" role="tablist"></div>
 
   <div class="bar" id="search-bar">
-    <input id="q" type="search" placeholder="Buscar jugador..." oninput="resetLimite();render()">
+    <div class="ac">
+      <input id="q" type="search" placeholder="Buscar jugador..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="ac-lista" aria-expanded="false"
+        oninput="resetLimite();render();acPintar()" onfocus="acPintar()" onblur="acCerrar()" onkeydown="acTecla(event)">
+      <ul class="ac-lista" id="ac-lista" role="listbox" hidden></ul>
+    </div>
     <div class="ctl" id="sort-ctl">
       <label>Ordenar por <select id="sortKey" onchange="cambiarOrden(this.value)"></select></label>
       <button type="button" id="sortDir" onclick="toggleDir()" title="Cambiar sentido">↓ Mayor a menor</button>
@@ -2652,6 +2661,66 @@ function pintarCampeon(datos) {
   c.hidden = false;
 }
 
+// ---------- Buscador con autocompletar ----------
+const MIN_CLASIF = 20;          // partidos mínimos para salir en la clasificación de la temporada
+let nombresBusqueda = [], acSel = -1;
+
+function acCerrar() {
+  $("ac-lista").hidden = true; acSel = -1;
+  $("q").setAttribute("aria-expanded", "false");
+}
+
+function acPintar() {
+  const t = $("q").value.toLowerCase().trim(), ul = $("ac-lista");
+  ul.textContent = ""; acSel = -1;
+  // primero los que empiezan por lo escrito, después los que solo lo contienen
+  const hay = !t ? [] : nombresBusqueda
+    .filter(n => n.toLowerCase().includes(t))
+    .sort((a, b) => b.toLowerCase().startsWith(t) - a.toLowerCase().startsWith(t) || a.localeCompare(b, "es"))
+    .slice(0, 8);
+  if (!hay.length || (hay.length === 1 && hay[0].toLowerCase() === t)) return acCerrar();
+  hay.forEach(n => {
+    const li = el("li", null, n); li.setAttribute("role", "option");
+    li.addEventListener("mousedown", ev => { ev.preventDefault(); acElegir(n); });
+    ul.append(li);
+  });
+  ul.hidden = false;
+  $("q").setAttribute("aria-expanded", "true");
+}
+
+function acElegir(n) {
+  $("q").value = n;
+  acCerrar(); resetLimite(); render();
+}
+
+function acTecla(ev) {
+  const items = [...$("ac-lista").children];
+  if (ev.key === "Escape") return acCerrar();
+  if ($("ac-lista").hidden || !items.length) return;
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+    ev.preventDefault();
+    const paso = ev.key === "ArrowDown" ? 1 : -1;
+    acSel = acSel < 0 ? (paso === 1 ? 0 : items.length - 1) : (acSel + paso + items.length) % items.length;
+    items.forEach((li, i) => li.setAttribute("aria-selected", String(i === acSel)));
+    items[acSel].scrollIntoView({ block: "nearest" });
+  } else if (ev.key === "Enter") {
+    ev.preventDefault();
+    acElegir(items[acSel < 0 ? 0 : acSel].textContent);
+  }
+}
+
+// En la temporada el mínimo de la clasificación es MIN_CLASIF; en Diario/Semanal/Mensual no se oculta a nadie
+function ajustarMinPJ() {
+  const ops = esTemporada() ? [MIN_CLASIF, 30, 50, 100] : [0, 3, 5, 10];
+  if (!ops.includes(minPJ)) minPJ = ops[0];
+  const sel = $("minPJ");
+  if ([...sel.options].map(o => o.value).join() !== ops.join()) {
+    sel.textContent = "";
+    ops.forEach(n => { const op = el("option", null, String(n)); op.value = n; sel.append(op); });
+  }
+  sel.value = minPJ;
+}
+
 function render() {
   document.title = "MARADROGA - Temporada " + temporadaNum;
   pintarTiempo();
@@ -2680,6 +2749,7 @@ function render() {
 
   const datosJugadores = procesarDatosFiltrados();
   pintarCampeon(datosJugadores);
+  nombresBusqueda = [...new Set(datosJugadores.map(p => obtenerVistaJugador(p, esPartidos ? "total" : tab)).filter(Boolean).map(p => p.name))];
 
   if (esPartidos) {
     pintarKpis(datosJugadores.length);
@@ -2699,21 +2769,35 @@ function render() {
     return;
   }
 
-  const filtroTexto = $("q").value.toLowerCase();
+  const filtroTexto = $("q").value.toLowerCase().trim();
   const head = $("head");
   const tb = $("rows");
   head.textContent = "";
   tb.textContent = "";
+  ajustarMinPJ();
 
-  let list = datosJugadores
+  const comparar = (a, b) =>
+    sortDir * (valorOrden(a, sortKey) - valorOrden(b, sortKey)) ||
+    (b.elo - a.elo) || a.name.localeCompare(b.name);
+  const todosVista = datosJugadores
     .map(p => obtenerVistaJugador(p, tab))
     .filter(Boolean)
-    .map(derivar)
-    .filter(p => p.matches >= minPJ)
-    .filter(p => p.name.toLowerCase().includes(filtroTexto))
-    .sort((a, b) =>
-      sortDir * (valorOrden(a, sortKey) - valorOrden(b, sortKey)) ||
-      (b.elo - a.elo) || a.name.localeCompare(b.name));
+    .map(derivar);
+  const clasif = todosVista.filter(p => p.matches >= minPJ).sort(comparar);
+  clasif.forEach((p, i) => { p.puesto = i + 1; p.oculto = false; });
+
+  // Al buscar salen también los ocultos, cada uno con el puesto que le correspondería en la clasificación actual
+  let list = clasif;
+  if (filtroTexto) {
+    list = todosVista.filter(p => p.name.toLowerCase().includes(filtroTexto));
+    list.forEach(p => {
+      if (p.matches >= minPJ) return;
+      p.oculto = true;
+      p.puesto = clasif.filter(c => comparar(c, p) < 0).length + 1;
+    });
+    const exacto = p => p.name.toLowerCase() === filtroTexto;
+    list.sort((a, b) => exacto(b) - exacto(a) || comparar(a, b));
+  }
 
   pintarKpis(datosJugadores.length);
   pintarPodio(list);
@@ -2738,6 +2822,9 @@ function render() {
   head.append(hr);
 
   if (list.length === 0) {
+    $("empty").textContent = !filtroTexto && todosVista.length
+      ? `Todavía nadie ha llegado a ${minPJ} partidos. Busca un jugador para ver su puesto.`
+      : "No se encontraron registros en este periodo.";
     $("empty").hidden = false;
   } else {
     $("empty").hidden = true;
@@ -2745,9 +2832,10 @@ function render() {
     const palm = contadorPalmares();
     list.slice(0, rankLimit).forEach((p, i) => {
       const tr = document.createElement("tr");
-      if (i === 0) tr.className = "top";
+      if (p.puesto === 1 && !p.oculto) tr.className = "top";
 
-      const pos = document.createElement("td"); pos.className = "pos"; pos.textContent = medallas[i] || (i + 1); tr.append(pos);
+      // puesto real en la clasificación, también al buscar (las medallas solo para el top 3 de verdad)
+      const pos = document.createElement("td"); pos.className = "pos"; pos.textContent = (!p.oculto && medallas[p.puesto - 1]) || p.puesto; tr.append(pos);
 
       const nm = document.createElement("td"); nm.className = "name";
       nm.append(el("span", "avs", p.avatar), el("span", "nm", p.name));
@@ -2759,6 +2847,11 @@ function render() {
         });
         ins.addEventListener("click", (ev) => { ev.stopPropagation(); abrirPalmaresJugador(p.name); });
         nm.append(ins);
+      }
+      if (p.oculto) {
+        const tag = el("span", "oculto-tag", `${p.matches}/${minPJ} PJ`);
+        tag.title = `Aún no sale en la clasificación: necesita ${minPJ} partidos. El puesto es el que ocuparía ahora.`;
+        nm.append(tag);
       }
       nm.addEventListener("click", () => abrirCarta(p));
       tr.append(nm);
@@ -2777,7 +2870,7 @@ function render() {
     });
   }
 
-  $("sub").textContent = cargando ? "Cargando…" : `Periodo [${nombrePeriodo().toUpperCase()}${esTemporada() ? "" : " · " + DESC_PERIODO[tiempoFiltro]}] · Modo [${tab.toUpperCase()}] · ${list.length} jugadores · ordenado por ${etiquetaOrden(sortKey).toLowerCase()}`;
+  $("sub").textContent = cargando ? "Cargando…" : `Periodo [${nombrePeriodo().toUpperCase()}${esTemporada() ? "" : " · " + DESC_PERIODO[tiempoFiltro]}] · Modo [${tab.toUpperCase()}] · ${filtroTexto ? `${list.length} resultado${list.length === 1 ? "" : "s"}` : `${list.length} jugadores${esTemporada() ? ` con ${minPJ}+ partidos` : ""}`} · ordenado por ${etiquetaOrden(sortKey).toLowerCase()}`;
 }
 
 // 5v5…10v10 son una sola modalidad ("full"). Unifica datos antiguos (temporadas cerradas, partidos.json) que aún traigan 5v5/6v6/7v7…
