@@ -3098,13 +3098,15 @@ function calcularTrofeos(modo = "total", periodo = "temp1") {
 function calcularTrofeosDe(modo, periodo) {
   const db = periodo === "temp1" ? dbGlobal : (dbArchivo[periodo.slice(5)] || { jugadores: {}, partidaHistorial: [] });
   const jug = jugadoresParaTrofeos(modo, db);
-  const once = aparicionesOnce(modo, periodo);
+  // En FULL no hay Guante ni Once: salen igual que en TOTAL, así que no se repiten (ni en la vitrina ni en el palmarés de los jugadores).
+  const sinEnFull = (t) => modo === "full" && (t.k === "guante" || t.k === "once");
+  const once = modo === "full" ? {} : aparicionesOnce(modo, periodo);
   // El Once se cuenta por nombre (así lo guarda el historial): si varios jugadores comparten nick no se puede saber de quién es cada aparición,
   // así que esos nicks no entran en el Once de Oro.
   const repetidos = {};
   jug.forEach(j => { repetidos[j.n] = (repetidos[j.n] || 0) + 1; });
   const ovrDe = (j) => { try { const v = obtenerVistaJugador(j.ficha, modo); return v ? v.ovr : 0; } catch (e) { return 0; } };
-  return TROFEOS.map(t => {
+  return TROFEOS.filter(t => !sinEnFull(t)).map(t => {
     let lista = jug.map(j => ({ n: j.n, ficha: j.ficha, j, pj: j.matches, puntos: j.puntos,
       v: t.campo === "once" ? (repetidos[j.n] === 1 ? (once[j.n] || 0) : 0) : j[t.campo] }));
     if (t.minPJ) lista = lista.filter(x => x.pj >= t.minPJ);
