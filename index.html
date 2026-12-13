@@ -41,9 +41,11 @@ h1{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:clamp(1.8r
 .time-bar button.tab-partidos[aria-selected=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--red)}
 
 /* LA LIGA */
-.time-bar button.tab-liga{background:#16a34a!important;border-color:#16a34a!important;color:#fff!important}
+.time-bar button.tab-liga{background:#fff!important;border-color:#ff4b44!important;padding-top:0!important;padding-bottom:0!important;display:inline-flex;align-items:center;align-self:stretch}
+.logo-liga{height:1.15em;width:auto;vertical-align:-.2em;margin-right:.35em}
+.time-bar button.tab-liga .logo-liga{height:24px;width:auto;margin:0}
 .time-bar button.tab-liga[aria-selected=false]{opacity:.7}
-.time-bar button.tab-liga[aria-selected=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #16a34a}
+.time-bar button.tab-liga[aria-selected=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #ff4b44}
 #liga-view{margin-top:4px}
 .lg-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between;margin-bottom:10px}
 .lg-head b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.5rem}
@@ -962,7 +964,8 @@ function pintarTiempo() {
   const enLiga = tab === "liga";
   const enEsp = tab === "especiales" || enLiga;     // pestañas globales: sin Diario/Semanal/Mensual ni temporadas cerradas
   boton("🏆 Temporada " + temporadaNum, tiempoFiltro === "temp1" && !enEsp, () => { if (tab === "especiales" || tab === "liga") tab = "total"; elegirTiempo("temp1"); }, "tab-temp");
-  boton("⚽ LA LIGA", enLiga, () => { tab = "liga"; render(); }, "tab-liga");
+  boton("", enLiga, () => { tab = "liga"; render(); }, "tab-liga");
+  const bl = logoLiga(); bl.src = "escudos/laliga-boton.png"; bl.alt = "LA LIGA"; cont.lastChild.append(bl);
   boton("🔴 PARTIDOS", tab === "partidos", () => { tab = "partidos"; matchLimit = 20; render(); }, "tab-partidos");
   boton("💎 CARTAS ESPECIALES", tab === "especiales", () => { tab = "especiales"; render(); }, "tab-esp");
   if (!enEsp) {
@@ -1067,7 +1070,8 @@ function pintarLiga() {
   if (ligaJornadaSel == null || ligaJornadaUlt !== jug) { ligaJornadaSel = Math.min(jug, total); ligaJornadaUlt = jug; }
 
   const cab = el("div", "lg-head");
-  cab.append(el("b", null, ligaDb.terminada ? "⚽ LA LIGA · Finalizada" : `⚽ LA LIGA · Jornada ${jug} de ${total}`));
+  cab.append(el("b", null, ligaDb.terminada ? "LA LIGA · Finalizada" : `LA LIGA · Jornada ${jug} de ${total}`));
+  cab.firstChild.prepend(logoLiga());
   const cuenta = el("span", null, ligaTextoResta()); cuenta.id = "liga-cuenta"; cab.append(cuenta);
   cont.append(cab);
 
@@ -1954,6 +1958,10 @@ function derivar(v) {
   v.gpm = v.matches ? Math.round((v.goals / v.matches) * 100) / 100 : 0;
   v.passPct = v.passesTotal > 0 ? Math.round((v.passesCompleted / v.passesTotal) * 100) : -1;
   return v;
+}
+
+function logoLiga() {   // logo de La Liga (escudos/laliga.png) en lugar del balón
+  const i = document.createElement("img"); i.src = "escudos/laliga.png"; i.alt = ""; i.className = "logo-liga"; return i;
 }
 
 function el(tag, cls, text) {
