@@ -1981,6 +1981,7 @@ function porterosPorPartido() {
   const mapa = {};
   partidosPeriodo().forEach(h => {
     if (!h || !(h.modalidad === "full" || MODS_FULL.includes(h.modalidad))) return;
+    if (!(h.participantes || []).some(x => x.conceded !== undefined)) return;   // partidos de antes de que se contaran los goles recibidos
     (h.participantes || []).forEach(x => {
       if (!(x.gk === true || (x.conceded || 0) > 0 || (x.savesPortero || 0) > 0)) return;
       const a = mapa[x.name] || (mapa[x.name] = { goles: 0, pj: 0 });
