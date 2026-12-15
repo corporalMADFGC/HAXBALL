@@ -240,6 +240,14 @@ td.name:hover .nm{text-decoration:underline}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,540px),1fr));gap:12px}
 .mcard{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .mhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:var(--soft);font-size:.78rem;color:var(--mut)}
+.mbadges{display:flex;gap:6px;align-items:center}
+.badge.pen{background:#c9a227;color:#1a1a1a}
+.mpen{display:flex;align-items:center;justify-content:center;gap:12px;padding:0 12px 4px;font-size:.8rem}
+.mpen .pen-lado{display:flex;align-items:center;gap:6px;min-width:0}
+.mpen .pen-lado{flex:1}.mpen .pen-lado.r{justify-content:flex-end;color:var(--tr)}.mpen .pen-lado.b{justify-content:flex-start;color:var(--tb)}
+.mpen .pen-sep{font-size:.65rem;font-weight:800;letter-spacing:1px;color:var(--mut)}
+.pen-fila{display:inline-flex;gap:3px;flex-wrap:wrap}
+.pen-gol{color:#22b24c;font-weight:900}.pen-fallo{color:#e03131;font-weight:900}
 .badge{background:var(--blue);color:#fff;font-weight:800;border-radius:6px;padding:2px 8px;font-size:.75rem}
 .mscore{display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 12px 4px;font-family:"Barlow Condensed","Arial Narrow",sans-serif}
 .mscore .t{font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:1px}
@@ -1670,10 +1678,22 @@ function toggleDir() { sortDir = -sortDir; render(); }
 function ganadorEquipo(p) {            // 1 = rojo, 2 = azul, 0 = empate
   if (p.marcador) {
     const r = +p.marcador.red || 0, b = +p.marcador.blue || 0;
-    return r === b ? 0 : (r > b ? 1 : 2);
+    if (r === b) return p.ganadorPenaltis === 1 || p.ganadorPenaltis === 2 ? p.ganadorPenaltis : 0;   // empate a goles: decide la tanda de penaltis
+    return r > b ? 1 : 2;
   }
   const x = (p.participantes || []).find(q => q.ganador != null);   // partidos antiguos sin marcador
   return x ? (x.ganador || 0) : 0;
+}
+// Penaltis: p.penaltis = { red, blue, resRed: [1,0,1..], resBlue: [..] } (1 = gol, 0 = fallo; las tandas antiguas solo traen red y blue)
+function penTxt(p, team) {
+  const q = p && p.penaltis;
+  if (!q) return "";
+  return ` (pen ${team === 2 ? q.blue : q.red}-${team === 2 ? q.red : q.blue})`;
+}
+function penPuntos(arr) {          // ● verde = gol, ✕ roja = fallo
+  const w = el("span", "pen-fila");
+  (arr || []).forEach(v => w.append(el("span", v ? "pen-gol" : "pen-fallo", v ? "●" : "✕")));
+  return w;
 }
 function durSeg(p) { return p.duracion != null ? p.duracion : (p.duracionSegundos || 0); }
 function mvpDelPartido(p) {            // misma regla que el bot: mayor puntosMVP, sin 1v1 ni abandonos
@@ -2499,13 +2519,13 @@ function prepararReverso(scene, ventana, nombre, esGK) {
     let racha = 0;
     ventana.forEach((e, i) => {
       const x = e.x || {}, m = (e.p && e.p.marcador) || null;
-      const res = e.gano ? "V" : (m && m.red === m.blue ? "E" : "D");
+      const res = e.gano ? "V" : (m && ganadorEquipo(e.p) === 0 && m.red === m.blue ? "E" : "D");
       racha = e.gano ? racha + 1 : 0;
       const fila = el("div", "fb-fila r-" + res);
       fila.style.setProperty("--i", i);
       fila.append(el("span", "fb-r", res));
       const propio = m ? (x.team === 1 ? m.red : m.blue) : null, rival = m ? (x.team === 1 ? m.blue : m.red) : null;
-      const marc = el("span", "fb-m", m ? `${propio}-${rival}` : "–");
+      const marc = el("span", "fb-m", m ? `${propio}-${rival}${penTxt(e.p, x.team)}` : "–");
       marc.append(el("small", "", String((e.p && e.p.modalidad) || e.mod || "")));
       fila.append(marc);
       const vals = esGK ? [x.conceded, x.savesPortero, x.cleanSheet ? 1 : 0, x.passesCompleted, e.esMvp ? 1 : 0, racha] : [x.goals, x.assists, x.recoveries, x.saves, x.autopases, racha];
@@ -2514,7 +2534,7 @@ function prepararReverso(scene, ventana, nombre, esGK) {
         if (j === 0 && e.esMvp && !esGK) c.append(el("span", "fb-mvp", "⭐"));
         fila.append(c);
       });
-      fila.title = m ? `${res === "V" ? "Victoria" : res === "E" ? "Empate" : "Derrota"} ${propio}-${rival}` + (e.esMvp ? " · MVP" : "") : "";
+      fila.title = m ? `${res === "V" ? "Victoria" : res === "E" ? "Empate" : "Derrota"} ${propio}-${rival}${penTxt(e.p, x.team)}` + (e.esMvp ? " · MVP" : "") : "";
       lista.append(fila);
     });
     inn.append(lista);
@@ -2623,6 +2643,7 @@ function abrirPuntosJugador(nombre) {
     if (p.marcador) {
       const m = el("span", "m"); m.append(el("span", "r", "Rojo " + p.marcador.red), document.createTextNode(" - "), el("span", "b", p.marcador.blue + " Azul"));
       detalle.append(m);
+      if (p.penaltis) detalle.append(el("span", "f", `🥅 Penales: Rojo ${p.penaltis.red} - ${p.penaltis.blue} Azul`));
       if (x.abandono) detalle.append(el("span", "f", "Abandonó"));
       else { const r = d.gan === 0 ? "e" : (d.gan === x.team ? "v" : "d"); detalle.append(el("span", "pts-res " + r, r === "v" ? "VICTORIA" : r === "d" ? "DERROTA" : "EMPATE")); }
     }
@@ -2686,7 +2707,10 @@ function crearTarjetaPartido(partido) {
     const card = el("div", "mcard");
 
     const head = el("div", "mhead");
-    head.append(el("span", "badge", (partido.modalidad || "N/D").toUpperCase()));
+    const badges = el("span", "mbadges");
+    badges.append(el("span", "badge", (partido.modalidad || "N/D").toUpperCase()));
+    if (partido.penaltis) badges.append(el("span", "badge pen", "PENALES"));
+    head.append(badges);
     head.append(el("span", null, new Date(partido.timestamp).toLocaleString()));
     head.append(el("span", null, "⏱ " + fmtDur(durSeg(partido))));
     card.append(head);
@@ -2698,6 +2722,12 @@ function crearTarjetaPartido(partido) {
     sc.append(el("span", "n b" + (gan === 2 ? " w" : ""), bMar != null ? bMar : "?"));
     sc.append(el("span", "t b", "Azul"));
     card.append(sc);
+    if (partido.penaltis) {              // tanda de penaltis: debajo del marcador, verde = gol, cruz roja = fallo
+      const q = partido.penaltis, pn = el("div", "mpen");
+      const lado = (cls, arr, n) => { const d = el("div", "pen-lado " + cls); const f = arr ? penPuntos(arr) : null, c = el("b", "pen-n", `(${n})`); if (cls === "r") d.append(...[f, c].filter(Boolean)); else d.append(...[c, f].filter(Boolean)); return d; };
+      pn.append(lado("r", q.resRed, q.red), el("span", "pen-sep", "PENALES"), lado("b", q.resBlue, q.blue));
+      card.append(pn);
+    }
     card.append(el("div", "res", gan === 1 ? "Victoria roja" : gan === 2 ? "Victoria azul" : (rMar != null ? "Empate" : "")));
 
     const mvp = mvpDelPartido(partido);
@@ -3642,7 +3672,7 @@ function abrirPartidosOnce() {
   v.forEach((e) => {
     const m = e.p.marcador || {}, x = e.x;
     const propio = x.team === 1 ? m.red : m.blue, rival = x.team === 1 ? m.blue : m.red;
-    const res = e.gano ? "V" : (m.red === m.blue ? "E" : "D");
+    const res = e.gano ? "V" : (ganadorEquipo(e.p) === 0 && m.red === m.blue ? "E" : "D");
     cuenta[res]++;
     const chips = [];
     if (x.goals) chips.push(`⚽ ${x.goals}`);
@@ -3654,7 +3684,7 @@ function abrirPartidosOnce() {
     fila.title = "Ver el partido completo";
     fila.addEventListener("click", () => abrirDetalleOnce(e.p));
     const info = el("div", "op-info");
-    const marc = el("div", "op-marc", `${propio}-${rival}`);
+    const marc = el("div", "op-marc", `${propio}-${rival}${penTxt(e.p, x.team)}`);
     marc.append(el("small", "", String(e.p.modalidad || "")));
     info.append(marc, el("div", "op-fecha", fmtHora.format(new Date(e.p.timestamp))), el("div", "op-ir", "Ver partido completo ›"));
     const ch = el("div", "op-chips");
