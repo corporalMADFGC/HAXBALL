@@ -1873,9 +1873,13 @@ function atributosDeVentana(u, pj) {
 //  EST: 8 goles recibidos o menos = 99 · cada gol más resta 5 · 18 o más = 50 (con menos de 10 partidos, los goles se proyectan a 10)
 //  PAR: +10 cada 5 paradas · REF: +8 por portería a cero · SAQ: +5 cada 8 pases acertados
 //  RIT: racha y MVP, igual que la de jugador · FIS: partidos totales, igual que la de jugador
-//  Media: los 3 atributos más altos
+//  Media: los 3 atributos más altos de EST · PAR · REF · SAQ · RIT (FIS se ve en la carta, pero no cuenta para la media)
 const MIN_GK_PERFIL = 5;                                   // partidos de GK para tener carta de portero en la ficha
 const GK_ATRS = ["est", "par", "ref", "saq", "rit", "fis"];
+const GK_ATRS_MEDIA = ["est", "par", "ref", "saq", "rit"];       // los que cuentan para la media (sin FIS)
+const GK_ROMBO = ["est", "par", "rit", "ref", "fis", "saq"];      // orden en el rombo: RIT y FIS en el mismo sitio que en la carta de jugador
+const GK_HUECOS = ["rit", "est", "par", "saq", "ref", "fis"];     // ranuras de la lista (RIT, TIR, PAS, REG, DEF, FIS de jugador) y qué atributo de portero va en cada una
+const ONCE_MIN_GK = 3;                                            // partidos de portero en la semana para que su carta de portero entre en el Once
 function esPartidoGK(e) {
   const h = e.p;
   if (!h || !(h.modalidad === "full" || MODS_FULL.includes(h.modalidad))) return false;
@@ -1900,7 +1904,7 @@ function atributosGK(u, pj) {
     rit: topar(BASE_ATR + mejorRacha * 5 + Math.min(20, mvp * 2)),
     fis: topar(BASE_ATR + Math.max(0, pj - 10) * 49 / 490)
   };
-  const top3 = Object.values(v).sort((a, b) => b - a).slice(0, 3);
+  const top3 = GK_ATRS_MEDIA.map(k => v[k]).sort((a, b) => b - a).slice(0, 3);
   v.ovr = topar((top3[0] + top3[1] + top3[2]) / 3);
   v.gk = true;
   return v;
@@ -1914,7 +1918,7 @@ function cartaPortero(nombre, modo, pj) {
   const desde = gk[0].p.timestamp || 0;
   const full = todos.filter(e => (e.mod === "full" || MODS_FULL.includes(e.mod)) && (e.p.timestamp || 0) >= desde).length;
   const ventana = gk.slice(-N_ULTIMOS);
-  return { pes: { ...atributosGK(ventana, pj), pos: "GK" }, ventana, habitual: gk.length > full / 2 };
+  return { pes: { ...atributosGK(ventana, pj), pos: "POR" }, ventana, habitual: gk.length > full / 2 };
 }
 
 // Tendencia del OVR: se compara con el OVR de los 10 partidos anteriores (solo si existe esa ventana completa).
@@ -1932,8 +1936,8 @@ function calcularAtributosPES(r, nombre, modo) {
 
 function generarSVGRomboPES(stats) {
   const cx = 100, cy = 90, r = 65;
-  const labels = stats.gk ? ["EST", "PAR", "REF", "SAQ", "RIT", "FIS"] : ["TIR", "PAS", "RIT", "DEF", "FIS", "REG"];
-  const vals = stats.gk ? GK_ATRS.map(k => stats[k]) : [stats.tir, stats.pas, stats.rit, stats.def, stats.fis, stats.reg];
+  const labels = stats.gk ? GK_ROMBO.map(k => k.toUpperCase()) : ["TIR", "PAS", "RIT", "DEF", "FIS", "REG"];
+  const vals = stats.gk ? GK_ROMBO.map(k => stats[k]) : [stats.tir, stats.pas, stats.rit, stats.def, stats.fis, stats.reg];
   
   let gridLines = "";
   for (let level = 0.25; level <= 1; level += 0.25) {
@@ -2442,14 +2446,14 @@ function abrirCarta(p) {
   const passPct = p.passesTotal > 0 ? Math.round((p.passesCompleted / p.passesTotal) * 100) : 0;
   $("card-name").textContent = p.name;
   ponerEscudoCarta("card-esc", p.name);
-  if (enGK) $("card-note").textContent = `Portero: últimos ${gk.ventana.length} partidos de GK · FIS: todos`;
+  if (enGK) $("card-note").textContent = `Portero: últimos ${gk.ventana.length} partidos de portero · FIS: todos (no cuenta para la media)`;
   $("card-ovr").textContent = ovr;
   document.querySelector("#modal .fifa-card").className = "fifa-card " + claseTier(ovr);
   $("card-avatar").textContent = p.avatar;
   $("pes-svg").innerHTML = generarSVGRomboPES(pes);
   $("card-pos").textContent = pes.pos || "–";
   const huecos = ["rit", "tir", "pas", "reg", "def", "fis"];
-  (pes.gk ? GK_ATRS.slice(0, 3).concat("saq", "rit", "fis") : huecos).forEach((k, i) => {
+  (pes.gk ? GK_HUECOS : huecos).forEach((k, i) => {
     const b = $("at-" + huecos[i]); b.textContent = pes[k]; b.nextSibling.textContent = " " + k.toUpperCase();
   });
   $("perfil-nombre").textContent = p.name;
@@ -3115,10 +3119,10 @@ const ESP_POS = [
   { k: "def", t: "DEFENSAS",   s: "DEF", e: "🛡️", attrs: ["def", "fis", "rit"], lbl: ["DEF", "FIS", "RIT"], nombre: "DEF · FIS · RIT" },
   { k: "mc",  t: "MEDIOS",     s: "MC",  e: "🎯", attrs: ["pas", "fis", "rit"], lbl: ["PAS", "FIS", "RIT"], nombre: "PAS · FIS · RIT" },
   { k: "ext", t: "EXTREMOS",   s: "EXT", e: "⚡", attrs: ["pas", "rit", "tir"], lbl: ["PAS", "RIT", "TIR"], nombre: "PAS · RIT · TIR" },
-  { k: "por", t: "PORTEROS",   s: "GK",  e: "🧤", gk: true, nombre: "3 mejores de EST · PAR · REF · SAQ · RIT · FIS" }
+  { k: "por", t: "PORTEROS",   s: "POR", e: "🧤", gk: true, nombre: "3 mejores de EST · PAR · REF · SAQ · RIT" }
 ];
 // Atributos que se enseñan en una carta especial: los fijos de la posición o, en los porteros, sus 3 más altos
-const attrsEsp = (pos, w) => pos.gk ? GK_ATRS.slice().sort((a, b) => w[b] - w[a]).slice(0, 3) : pos.attrs;
+const attrsEsp = (pos, w) => pos.gk ? GK_ATRS_MEDIA.slice().sort((a, b) => w[b] - w[a]).slice(0, 3) : pos.attrs;
 const ESP_TIPOS = [
   { k: "icono", t: "Cartas Icono", e: "👑", marca: "👑", min: 95, max: 100, texto: "95 – 99", sub: "Las leyendas" },
   { k: "toty",  t: "Cartas TOTY",  e: "🏆", marca: "🏆", min: 90, max: 95,  texto: "90 – 95", sub: "Equipo del año" },
@@ -3186,7 +3190,7 @@ function abrirCartaEspecial(tipo, pos, item) {
   v.especial = true;
   abrirCarta(v);
   document.querySelector("#modal .fifa-card").className = "fifa-card t-" + tipo.k;
-  $("card-note").textContent = `${tipo.t.toUpperCase()} · conseguida el ${fmtFechaEsp(item.ts)} · media de 3 atributos en 10 partidos${pos.gk ? " de portero" : ""}`;
+  $("card-note").textContent = `${tipo.t.toUpperCase()} · conseguida el ${fmtFechaEsp(item.ts)} · media de 3 atributos en 10 partidos${pos.gk ? " de portero (sin FIS)" : ""}`;
 }
 
 function cartaEspecial(tipo, pos, item) {
@@ -3403,7 +3407,7 @@ function pintarTrofeos() {
 // partido de la semana y en el once entra su MEJOR carta (mayor OVR que llegó a tener; si empata, la más reciente). Si el puesto de esa
 // carta ya está lleno, entra con su mejor carta de otro puesto donde sí quepa (se reparte por OVR, de mayor a menor). FIS usa los
 // partidos de toda la temporada hasta ese momento. Formación 3-5-2:
-//   1 POR (el DEF con mejor OVR) · 3 DEF · 3 MC (el mejor, de mediapunta) · 2 EXT (los extremos) · 2 DEL
+//   1 POR (la mejor carta de PORTERO de la semana, con sus partidos de portero de esa semana; si nadie llega al mínimo, el DEF con mejor OVR) · 3 DEF · 3 MC (el mejor, de mediapunta) · 2 EXT (los extremos) · 2 DEL
 // Un jugador solo sale una vez. Si faltan jugadores de una posición, el hueco lo cubre el mejor del resto en el atributo de esa
 // posición (su carta sigue mostrando su posición real). Se exige un mínimo de partidos en la semana (si no hay 11 jugadores se baja).
 const ONCE_MIN_PARTIDOS = 3;
@@ -3441,7 +3445,7 @@ function calcularOnce(partidos, lunes) {
   partidos.forEach(p => (p.participantes || []).forEach(x => { if (x && !x.abandono) enHistorial[nomX(x)] = (enHistorial[nomX(x)] || 0) + 1; }));
   const extraPJ = (n) => Math.max(0, (pjReal[n] || 0) - (enHistorial[n] || 0));
   const s5 = (c) => c.tir + c.pas + c.rit + c.def + c.reg;                       // desempate: suma de atributos (sin FIS)
-  const por = {}, totalTemp = {}, mejor = {}, mejorPos = {};
+  const por = {}, totalTemp = {}, mejor = {}, mejorPos = {}, porGK = {}, mejorGK = {};
   partidos.slice().sort((a, b) => a.timestamp - b.timestamp).forEach(p => {
     const sem = lunesDe(diaClave(p.timestamp));
     if (sem > lunes) return;
@@ -3462,6 +3466,17 @@ function calcularOnce(partidos, lunes) {
       if (mejorQue(a, mejor[nom])) mejor[nom] = a;                               // su mejor carta de la semana, sea del puesto que sea
       const mp = (mejorPos[nom] = mejorPos[nom] || {});                          // y su mejor carta en CADA puesto (por si la mejor no le cabe)
       if (mejorQue(a, mp[a.pos])) mp[a.pos] = a;
+      // Carta de PORTERO: solo con sus partidos de portero de la semana (seguidos, hasta 10), a partir del mínimo; se queda la de mayor OVR
+      if (esPartidoGK({ x, p })) {
+        const g = (porGK[nom] = porGK[nom] || []);
+        g.push(u[u.length - 1]);
+        if (g.length >= ONCE_MIN_GK) {
+          const vg = g.slice(-N_ULTIMOS);
+          const ag = atributosGK(vg, totalTemp[nom] + extraPJ(nom));
+          ag.ventana = vg; ag.pos = "POR";
+          if (!mejorGK[nom] || ag.ovr >= mejorGK[nom].ovr) mejorGK[nom] = ag;
+        }
+      }
     });
   });
   const filas = Object.entries(por).map(([n, u]) => {
@@ -3479,6 +3494,9 @@ function calcularOnce(partidos, lunes) {
   //    con su mejor carta de otro puesto donde sí quepa (p. ej. defensa) en lugar de quedarse fuera.
   const usados = new Set(), grupos = {}, cupo = {};
   ONCE_GRUPOS.forEach(([pos, cuantos]) => { grupos[pos] = []; cupo[pos] = cuantos; });
+  // 0) El portero es el de mejor carta de PORTERO de la semana (ocupa el primer sitio del grupo DEF, que es el de portero)
+  const porteros = filas.filter(f => mejorGK[f.n]).map(f => ({ ...f, ...mejorGK[f.n] })).sort(orden);
+  if (porteros.length) { grupos.DEF.push(porteros[0]); usados.add(porteros[0].n); }
   const candidatas = [];
   q.forEach(f => Object.values(mejorPos[f.n] || {}).forEach(c => candidatas.push({ ...f, ...c })));
   candidatas.sort(orden).forEach(c => {
@@ -3580,14 +3598,19 @@ function abrirCartaOnce(f, posTxt) {
   $("oc-nombre").textContent = f.n;
   ponerEscudoCarta("oc-esc", f.n);
   $("oc-svg").innerHTML = generarSVGRomboPES(f);
-  ["rit", "tir", "pas", "reg", "def", "fis"].forEach(k => { $("oc-" + k).textContent = f[k]; });
+  const huecosOnce = ["rit", "tir", "pas", "reg", "def", "fis"];
+  (f.gk ? GK_HUECOS : huecosOnce).forEach((k, i) => {
+    const b = $("oc-" + huecosOnce[i]); b.textContent = f[k]; b.nextSibling.textContent = " " + k.toUpperCase();
+  });
   $("oc-info").innerHTML = `
     <div style="grid-column:1/-1;text-align:center;color:#f0b429;font-size:.68rem;letter-spacing:.4px;text-transform:uppercase">Estadísticas de ${st.pj >= N_ULTIMOS ? "estos " + st.pj + " partidos" : "sus " + st.pj + " partidos de la semana hasta ese momento"}</div>
     <div>🎮 PJ: ${st.pj}</div>
     <div>🥇 Victorias: ${st.vic}</div>
-    <div>⚽ Goles: ${st.goles}</div>
+    ${f.gk ? `<div>🥅 Goles recibidos: ${sv("conceded")}</div>
+    <div>🎯 Pases acertados: ${st.pasesC}</div>
+    <div>🧤 Paradas: ${sv("savesPortero")}</div>` : `<div>⚽ Goles: ${st.goles}</div>
     <div>🅰️ Asistencias: ${st.asis}</div>
-    <div>🧤 Paradas: ${st.paradas}</div>
+    <div>🧤 Paradas: ${st.paradas}</div>`}
     <div>🔒 Porterías 0: ${st.p0}</div>
     <div>🛡️ Robos: ${st.robos}</div>
     <div>👟 Pases: ${st.pasesT > 0 ? pct + "%" : "-"}</div>
@@ -3595,7 +3618,7 @@ function abrirCartaOnce(f, posTxt) {
     <div>🏅 Puntos: ${fmtPts(st.puntos)}</div>
   `;
   pintarVentanaOnce(f);
-  prepararReverso($("flip-once"), f.ventana || [], f.n);
+  prepararReverso($("flip-once"), f.ventana || [], f.n, f.gk);
   $("modal-once-carta").classList.add("active");
 }
 
