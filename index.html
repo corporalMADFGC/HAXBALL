@@ -216,6 +216,7 @@ th{font-weight:700;color:var(--mut);font-size:.8rem;background:var(--soft);user-
 th[data-k]{cursor:pointer}
 th[data-k]:hover{color:var(--ink)}
 th.sorted,td.sorted{color:var(--blue);background:rgba(30,91,184,.08)}
+td.pocos{opacity:.5}
 th:nth-child(2),td:nth-child(2){text-align:left}
 tbody tr:hover td{background:var(--soft)}
 tbody tr:last-child td{border-bottom:0}
@@ -914,20 +915,34 @@ let rankLimit = 30, rankFirma = "";   // clasificación principal: salen 30 juga
 
 // Columnas de la tabla (k = campo por el que se puede ordenar)
 const COLS = [
-  { k: "puntos", t: "PTS" }, { k: "ovr", t: "OVR" }, { k: "matches", t: "PJ" }, { k: "wins", t: "V" }, { k: "bestStreak", t: "Racha" }, { k: "winPct", t: "% V" },
-  { k: "km", t: "Kms" }, { k: "kmpp", t: "KM/partido" },
-  { k: "goals", t: "Goles" }, { k: "assists", t: "Asist." }, { k: "ga", t: "G+A" },
-  { k: "saves", t: "Paradas" }, { k: "conceded", t: "GR(GK)" }, { k: "recoveries", t: "Robos" }, { k: "passPct", t: "Pases (%)" },
-  { k: "mvp", t: "MVP" }, { k: "autopases", t: "Autop." }, { k: "elo", t: "ELO" }
+  { k: "puntos", t: "PTS", d: "Puntos totales: suma de los puntos MVP de todos sus partidos" },
+  { k: "ovr", t: "OVR", d: "Overall: media de sus 3 mejores atributos, calculados con sus últimos 10 partidos" },
+  { k: "matches", t: "PJ", d: "Partidos jugados" },
+  { k: "wins", t: "V", d: "Victorias" },
+  { k: "bestStreak", t: "Racha", d: "Mejor racha de victorias seguidas" },
+  { k: "winPct", t: "% V", d: "Porcentaje de victorias" },
+  { k: "kmpp", t: "KM/partido", d: "Kilómetros recorridos por partido (media)" },
+  { k: "goals", t: "Goles", d: "Goles marcados" },
+  { k: "assists", t: "Asist.", d: "Asistencias" },
+  { k: "ga", t: "G+A", d: "Goles + asistencias" },
+  { k: "saves", t: "Paradas", d: "Paradas de portero (solo cuentan las hechas con !gk)" },
+  { k: "conceded", t: "GR(GK)", d: "Goles recibidos jugando de portero (!gk)" },
+  { k: "gpgk", t: "GP(GK)", d: "Goles recibidos por partido jugando de portero (!gk). Menos es mejor. Si ha jugado menos de 5 partidos de portero sale en gris y queda al final al ordenar" },
+  { k: "recoveries", t: "Robos", d: "Robos (recuperaciones de balón)" },
+  { k: "passPct", t: "Pases (%)", d: "Porcentaje de pases completados" },
+  { k: "mvp", t: "MVP", d: "Veces elegido MVP del partido" },
+  { k: "autopases", t: "Autop.", d: "Autopases (OLE)" },
+  { k: "elo", t: "ELO", d: "Puntuación ELO: sube al ganar y baja al perder" }
 ];
+const MIN_PJ_PORTERO = 5;   // partidos de portero necesarios para que GP(GK) cuente al ordenar
 // Opciones del selector (las columnas + algunas extra)
 const SORT_OPTS = [
   { k: "puntos", t: "Puntos totales" }, { k: "elo", t: "ELO" }, { k: "ovr", t: "OVR (media)" }, { k: "matches", t: "Partidos jugados" },
   { k: "wins", t: "Victorias" }, { k: "bestStreak", t: "Máxima racha" }, { k: "winPct", t: "% de victorias" },
-  { k: "km", t: "Kms recorridos" }, { k: "kmpp", t: "KM por partido" },
+  { k: "kmpp", t: "KM por partido" },
   { k: "goals", t: "Goles" }, { k: "assists", t: "Asistencias" }, { k: "ga", t: "Goles + Asistencias" },
   { k: "gpm", t: "Goles por partido" }, { k: "mvp", t: "MVP" }, { k: "autopases", t: "Autopases" },
-  { k: "saves", t: "Paradas" }, { k: "conceded", t: "GR(GK) · goles recibidos de portero" }, { k: "cleanSheets", t: "Porterías a cero" },
+  { k: "saves", t: "Paradas" }, { k: "conceded", t: "GR(GK) · goles recibidos de portero" }, { k: "gpgk", t: "GP(GK) · goles recibidos por partido de portero" }, { k: "cleanSheets", t: "Porterías a cero" },
   { k: "recoveries", t: "Robos" }, { k: "passPct", t: "% de pases" }
 ];
 
@@ -1644,7 +1659,7 @@ function pintarJugadorLiga() {
 
 function cerrarPartidoLiga() { $("modal-lg").classList.remove("active"); }
 
-function cambiarOrden(k) { sortKey = k; sortDir = -1; render(); }
+function cambiarOrden(k) { sortKey = k; sortDir = k === "gpgk" ? 1 : -1; render(); }
 function toggleDir() { sortDir = -sortDir; render(); }
 
 // ---------- Utilidades de partidos ----------
@@ -1957,6 +1972,28 @@ function derivar(v) {
   if (!v.kmPartidos) v.km = -1;
   v.gpm = v.matches ? Math.round((v.goals / v.matches) * 100) / 100 : 0;
   v.passPct = v.passesTotal > 0 ? Math.round((v.passesCompleted / v.passesTotal) * 100) : -1;
+  return v;
+}
+
+// Goles recibidos por partido como portero (!gk), por nombre de jugador, con los partidos de 5v5 o más del periodo mostrado.
+// Cuenta como partido de portero el que lleva gk=true (el bot lo guarda desde ahora) o, en los antiguos, el que tiene algún gol encajado o parada con !gk.
+function porterosPorPartido() {
+  const mapa = {};
+  partidosPeriodo().forEach(h => {
+    if (!h || !(h.modalidad === "full" || MODS_FULL.includes(h.modalidad))) return;
+    (h.participantes || []).forEach(x => {
+      if (!(x.gk === true || (x.conceded || 0) > 0 || (x.savesPortero || 0) > 0)) return;
+      const a = mapa[x.name] || (mapa[x.name] = { goles: 0, pj: 0 });
+      a.goles += x.conceded || 0; a.pj++;
+    });
+  });
+  return mapa;
+}
+function asignarPorteros(v, mapa) {
+  const g = mapa[v.name];
+  v.pjGK = g ? g.pj : 0;
+  v.golesGK = g ? g.goles : 0;
+  v.gpgk = g && g.pj > 0 ? g.goles / g.pj : -1;      // -1 = nunca ha jugado de portero (se muestra "-")
   return v;
 }
 
@@ -2421,6 +2458,7 @@ function fmtValor(v, k) {
   if (k === "puntos") return fmtPts(v.puntos);
   if (k === "passPct") return v.passPct < 0 ? "-" : v.passPct + "%";
   if (k === "winPct") return v.winPct + "%";
+  if (k === "gpgk") return v.gpgk == null || v.gpgk < 0 ? "-" : (Math.round(v.gpgk * 100) / 100).toFixed(2).replace(".", ",");
   if (k === "km" || k === "kmpp") return v[k] < 0 ? "-" : v[k].toFixed(1).replace(".", ",");
   return v[k];
 }
@@ -2790,13 +2828,18 @@ function render() {
   tb.textContent = "";
   ajustarMinPJ();
 
-  const comparar = (a, b) =>
-    sortDir * (valorOrden(a, sortKey) - valorOrden(b, sortKey)) ||
-    (b.elo - a.elo) || a.name.localeCompare(b.name);
+  const sinGK = (v) => !(v.pjGK >= MIN_PJ_PORTERO);
+  const comparar = (a, b) => {
+    if (sortKey === "gpgk" && sinGK(a) !== sinGK(b)) return sinGK(a) ? 1 : -1;     // los que no llegan al mínimo, siempre al final
+    return sortDir * (valorOrden(a, sortKey) - valorOrden(b, sortKey)) ||
+      (b.elo - a.elo) || a.name.localeCompare(b.name);
+  };
+  const gkMapa = (tab === "total" || tab === "full") ? porterosPorPartido() : {};
   const todosVista = datosJugadores
     .map(p => obtenerVistaJugador(p, tab))
     .filter(Boolean)
-    .map(derivar);
+    .map(derivar)
+    .map(v => asignarPorteros(v, gkMapa));
   const clasif = todosVista.filter(p => p.matches >= minPJ).sort(comparar);
   clasif.forEach((p, i) => { p.puesto = i + 1; p.oculto = false; });
 
@@ -2822,13 +2865,14 @@ function render() {
 
   // cabecera: clic en una columna para ordenar
   const hr = document.createElement("tr");
-  const thPos = el("th", null, "#"); hr.append(thPos);
-  hr.append(el("th", null, "Jugador"));
+  const thPos = el("th", null, "#"); thPos.title = "Puesto en la clasificación"; hr.append(thPos);
+  const thJug = el("th", null, "Jugador"); thJug.title = "Nombre del jugador (clic en el nombre para ver su carta)"; hr.append(thJug);
   COLS.forEach(c => {
     const th = el("th", c.k === sortKey ? "sorted" : "", c.t + (c.k === sortKey ? (sortDir === -1 ? " ▼" : " ▲") : ""));
     th.dataset.k = c.k;
+    th.title = (c.d || c.t) + " · clic para ordenar";
     th.addEventListener("click", () => {
-      if (sortKey === c.k) sortDir = -sortDir; else { sortKey = c.k; sortDir = -1; }
+      if (sortKey === c.k) sortDir = -sortDir; else { sortKey = c.k; sortDir = c.k === "gpgk" ? 1 : -1; }
       render();
     });
     hr.append(th);
@@ -2875,6 +2919,10 @@ function render() {
         if (c.k === sortKey) td.className = "sorted";
         td.textContent = fmtValor(p, c.k);
         if (c.k === "ovr") { const f = flechaTendencia(p); if (f) td.append(f); }
+        if (c.k === "gpgk" && p.pjGK > 0) {
+          td.title = `${p.golesGK} ${p.golesGK === 1 ? "gol recibido" : "goles recibidos"} en ${p.pjGK} ${p.pjGK === 1 ? "partido" : "partidos"} de portero`;
+          if (p.pjGK < MIN_PJ_PORTERO) { td.classList.add("pocos"); td.title += ` · menos de ${MIN_PJ_PORTERO} partidos de portero: no cuenta al ordenar`; }
+        }
         tr.append(td);
       });
       tb.append(tr);
