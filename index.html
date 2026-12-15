@@ -573,6 +573,10 @@ td.name:hover .nm{text-decoration:underline}
 .sp-col{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 8px 14px;min-height:120px}
 .sp-col-h{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:6px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:1.15rem;letter-spacing:1px;text-transform:uppercase}
 .sp-col-h small{font-family:"Barlow","Segoe UI",system-ui,sans-serif;font-size:.65rem;font-weight:700;letter-spacing:.2px;text-transform:none;color:var(--mut);flex-basis:100%;text-align:center;margin-top:-4px}
+.gk-toggle{display:flex;justify-content:center;gap:8px;margin-bottom:8px}
+.gk-toggle[hidden]{display:none}
+.gk-toggle button{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:999px;padding:5px 14px;font-weight:700;cursor:pointer}
+.gk-toggle button[aria-selected=true]{background:#1e5bb8;border-color:#1e5bb8;color:#fff}
 .sp-cards{display:flex;flex-direction:column;align-items:center;gap:16px}
 .sp-card{position:relative;width:190px;height:262px;background:var(--c-borde);clip-path:polygon(0 4%,38% 1.5%,50% 0,62% 1.5%,100% 4%,100% 90%,62% 93.5%,50% 100%,38% 93.5%,0 90%);cursor:pointer;transition:transform .18s;filter:drop-shadow(0 8px 12px rgba(0,0,0,.45))}
 .sp-wrap{filter:drop-shadow(0 8px 12px rgba(0,0,0,.45));transition:transform .18s}
@@ -1864,6 +1868,55 @@ function atributosDeVentana(u, pj) {
   return { tir, pas, rit, def, fis, reg, ovr };
 }
 
+// ---------- CARTA DE PORTERO (GK) ----------
+// Solo partidos jugados de portero (!gk) desde que se cuentan los goles recibidos. Se calcula con los últimos 10. Base 50, tope 99.
+//  EST: 8 goles recibidos o menos = 99 · cada gol más resta 5 · 18 o más = 50 (con menos de 10 partidos, los goles se proyectan a 10)
+//  PAR: +10 cada 5 paradas · REF: +8 por portería a cero · SAQ: +5 cada 8 pases acertados
+//  RIT: racha y MVP, igual que la de jugador · FIS: partidos totales, igual que la de jugador
+//  Media: los 3 atributos más altos
+const MIN_GK_PERFIL = 5;                                   // partidos de GK para tener carta de portero en la ficha
+const GK_ATRS = ["est", "par", "ref", "saq", "rit", "fis"];
+function esPartidoGK(e) {
+  const h = e.p;
+  if (!h || !(h.modalidad === "full" || MODS_FULL.includes(h.modalidad))) return false;
+  if (!(h.participantes || []).some(x => x.conceded !== undefined)) return false;
+  return e.x.gk === true || (e.x.conceded || 0) > 0 || (e.x.savesPortero || 0) > 0;
+}
+function atributosGK(u, pj) {
+  let goles = 0, paradas = 0, ceros = 0, pases = 0, mvp = 0, racha = 0, mejorRacha = 0;
+  u.forEach(e => {
+    goles += e.x.conceded || 0; paradas += e.x.savesPortero || 0; pases += e.x.passesCompleted || 0;
+    if (e.x.cleanSheet) ceros++;
+    if (e.esMvp) mvp++;
+    racha = e.gano ? racha + 1 : 0;
+    if (racha > mejorRacha) mejorRacha = racha;
+  });
+  const g10 = u.length ? goles * 10 / u.length : 18;
+  const v = {
+    est: topar(Math.max(BASE_ATR, BASE_ATR + (18 - g10) * 5)),
+    par: topar(BASE_ATR + paradas * 2),
+    ref: topar(BASE_ATR + ceros * 8),
+    saq: topar(BASE_ATR + (pases * 5) / 8),
+    rit: topar(BASE_ATR + mejorRacha * 5 + Math.min(20, mvp * 2)),
+    fis: topar(BASE_ATR + Math.max(0, pj - 10) * 49 / 490)
+  };
+  const top3 = Object.values(v).sort((a, b) => b - a).slice(0, 3);
+  v.ovr = topar((top3[0] + top3[1] + top3[2]) / 3);
+  v.gk = true;
+  return v;
+}
+// Datos de la carta de portero de un jugador en la ficha (null si no tiene partidos suficientes)
+function cartaPortero(nombre, modo, pj) {
+  if (modo && modo !== "total" && modo !== "full") return null;
+  const todos = indicePartidosPorJugador().get(nombre) || [];
+  const gk = todos.filter(esPartidoGK);
+  if (gk.length < MIN_GK_PERFIL) return null;
+  const desde = gk[0].p.timestamp || 0;
+  const full = todos.filter(e => (e.mod === "full" || MODS_FULL.includes(e.mod)) && (e.p.timestamp || 0) >= desde).length;
+  const ventana = gk.slice(-N_ULTIMOS);
+  return { pes: { ...atributosGK(ventana, pj), pos: "GK" }, ventana, habitual: gk.length > full / 2 };
+}
+
 // Tendencia del OVR: se compara con el OVR de los 10 partidos anteriores (solo si existe esa ventana completa).
 function calcularAtributosPES(r, nombre, modo) {
   const pj = r.matches || 0;
@@ -1879,8 +1932,8 @@ function calcularAtributosPES(r, nombre, modo) {
 
 function generarSVGRomboPES(stats) {
   const cx = 100, cy = 90, r = 65;
-  const labels = ["TIR", "PAS", "RIT", "DEF", "FIS", "REG"];
-  const vals = [stats.tir, stats.pas, stats.rit, stats.def, stats.fis, stats.reg];
+  const labels = stats.gk ? ["EST", "PAR", "REF", "SAQ", "RIT", "FIS"] : ["TIR", "PAS", "RIT", "DEF", "FIS", "REG"];
+  const vals = stats.gk ? GK_ATRS.map(k => stats[k]) : [stats.tir, stats.pas, stats.rit, stats.def, stats.fis, stats.reg];
   
   let gridLines = "";
   for (let level = 0.25; level <= 1; level += 0.25) {
@@ -2297,8 +2350,8 @@ function abrirAlbumJugador(nombre) {
         top.append(left);
         inn.append(top, el("h4", "sp-name", item.nombre));
         const st = el("div", "sp-stats");
-        pos.attrs.forEach((k, i) => {
-          const sp = el("span", null, pos.lbl[i]);
+        attrsEsp(pos, item.w).forEach((k, i) => {
+          const sp = el("span", null, pos.gk ? k.toUpperCase() : pos.lbl[i]);
           sp.prepend(el("b", null, String(item.w[k])));
           st.append(sp);
         });
@@ -2370,18 +2423,35 @@ function cambiarModoPerfil(paso) {
   if (v) abrirCarta(v);
 }
 
+let vistaGK = null, vistaGKNombre = null;   // null = automático (sale la de portero solo si es su puesto habitual)
 function abrirCarta(p) {
   nombreActual = p.name;
+  if (vistaGKNombre !== p.name) { vistaGK = null; vistaGKNombre = p.name; }
+  const gk = p.especial ? null : cartaPortero(p.name, p.modo || "total", p.matches || 0);
+  const enGK = !!gk && (vistaGK === null ? gk.habitual : vistaGK);
+  const pes = enGK ? gk.pes : p.pes, ovr = enGK ? gk.pes.ovr : p.ovr;
+  let sel = $("gk-toggle");
+  if (!sel) { sel = el("div", "gk-toggle"); sel.id = "gk-toggle"; $("flip-main").before(sel); }
+  sel.textContent = ""; sel.hidden = !gk;
+  if (gk) [[false, "⚽ Jugador"], [true, "🧤 Portero"]].forEach(([val, txt]) => {
+    const b = el("button", null, txt); b.type = "button"; b.setAttribute("aria-selected", String(val === enGK));
+    b.addEventListener("click", () => { vistaGK = val; abrirCarta(p); });
+    sel.append(b);
+  });
   $("card-note").textContent = "Atributos: últimos 10 partidos · FIS: todos";
   const passPct = p.passesTotal > 0 ? Math.round((p.passesCompleted / p.passesTotal) * 100) : 0;
   $("card-name").textContent = p.name;
   ponerEscudoCarta("card-esc", p.name);
-  $("card-ovr").textContent = p.ovr;
-  document.querySelector("#modal .fifa-card").className = "fifa-card " + claseTier(p.ovr);
+  if (enGK) $("card-note").textContent = `Portero: últimos ${gk.ventana.length} partidos de GK · FIS: todos`;
+  $("card-ovr").textContent = ovr;
+  document.querySelector("#modal .fifa-card").className = "fifa-card " + claseTier(ovr);
   $("card-avatar").textContent = p.avatar;
-  $("pes-svg").innerHTML = generarSVGRomboPES(p.pes);
-  $("card-pos").textContent = p.pes.pos || "–";
-  ["rit","tir","pas","reg","def","fis"].forEach(k => { $("at-" + k).textContent = p.pes[k]; });
+  $("pes-svg").innerHTML = generarSVGRomboPES(pes);
+  $("card-pos").textContent = pes.pos || "–";
+  const huecos = ["rit", "tir", "pas", "reg", "def", "fis"];
+  (pes.gk ? GK_ATRS.slice(0, 3).concat("saq", "rit", "fis") : huecos).forEach((k, i) => {
+    const b = $("at-" + huecos[i]); b.textContent = pes[k]; b.nextSibling.textContent = " " + k.toUpperCase();
+  });
   $("perfil-nombre").textContent = p.name;
   $("perfil-periodo").textContent = nombrePeriodo();
   perfilModo = p.modo || "total";
@@ -2395,12 +2465,12 @@ function abrirCarta(p) {
     const circulo = pos ? `<i class="rk${pos <= 3 ? " rk" + pos : ""}${pos > 999 ? " rk-s" : ""}" title="Puesto ${pos} en ${lab} (${perfilModo.toUpperCase()})">${pos}</i>` : "";
     return `<div class="cs"><span>${ico} ${lab}</span><b>${valores[k]}</b>${circulo}</div>`;
   }).join("");
-  prepararReverso($("flip-main"), p.ventanaCarta || ultimosPartidos(p.name, p.modo || "total"), p.name);
+  prepararReverso($("flip-main"), enGK ? gk.ventana : (p.ventanaCarta || ultimosPartidos(p.name, p.modo || "total")), p.name, pes.gk);
   $("modal").classList.add("active");
 }
 
 // ---------- Reverso de la carta: los (hasta) 10 partidos con los que se consiguió, uno a uno ----------
-function prepararReverso(scene, ventana, nombre) {
+function prepararReverso(scene, ventana, nombre, esGK) {
   const girar = scene.querySelector(".flip-card");
   const frente = girar.querySelector(".fifa-card:not(.fifa-back)");
   girar.classList.remove("volteada");
@@ -2416,9 +2486,10 @@ function prepararReverso(scene, ventana, nombre) {
     inn.append(el("div", "fb-vacio", "Todavía no hay partidos registrados con esta carta."));
   } else {
     const cab = el("div", "fb-cab");
-    ["", "", "⚽", "🅰️", "🛡️", "🧤", "🌀", "🔥"].forEach((t, i) => { const c = el("span", "", t); if (i === 0) c.title = ""; cab.append(c); });
+    (esGK ? ["", "", "🥅", "🧤", "🔒", "🎯", "⭐", "🔥"] : ["", "", "⚽", "🅰️", "🛡️", "🧤", "🌀", "🔥"]).forEach((t, i) => { const c = el("span", "", t); if (i === 0) c.title = ""; cab.append(c); });
     cab.children[2].title = "Goles"; cab.children[3].title = "Asistencias"; cab.children[4].title = "Robos";
     cab.children[5].title = "Paradas"; cab.children[6].title = "Regates"; cab.children[7].title = "Racha de victorias";
+    if (esGK) ["Goles recibidos", "Paradas", "Portería a cero", "Pases acertados", "MVP", "Racha de victorias"].forEach((t, i) => { cab.children[i + 2].title = t; });
     inn.append(cab);
     const lista = el("div", "fb-lista");
     let racha = 0;
@@ -2433,10 +2504,10 @@ function prepararReverso(scene, ventana, nombre) {
       const marc = el("span", "fb-m", m ? `${propio}-${rival}` : "–");
       marc.append(el("small", "", String((e.p && e.p.modalidad) || e.mod || "")));
       fila.append(marc);
-      const vals = [x.goals, x.assists, x.recoveries, x.saves, x.autopases, racha];
+      const vals = esGK ? [x.conceded, x.savesPortero, x.cleanSheet ? 1 : 0, x.passesCompleted, e.esMvp ? 1 : 0, racha] : [x.goals, x.assists, x.recoveries, x.saves, x.autopases, racha];
       vals.forEach((v, j) => {
         const c = el("span", (v || 0) === 0 ? "fb-0" : "", String(v || 0));
-        if (j === 0 && e.esMvp) c.append(el("span", "fb-mvp", "⭐"));
+        if (j === 0 && e.esMvp && !esGK) c.append(el("span", "fb-mvp", "⭐"));
         fila.append(c);
       });
       fila.title = m ? `${res === "V" ? "Victoria" : res === "E" ? "Empate" : "Derrota"} ${propio}-${rival}` + (e.esMvp ? " · MVP" : "") : "";
@@ -3043,8 +3114,11 @@ const ESP_POS = [
   { k: "del", t: "DELANTEROS", s: "DEL", e: "⚔️", attrs: ["reg", "rit", "tir"], lbl: ["REG", "RIT", "TIR"], nombre: "REG · RIT · TIR" },
   { k: "def", t: "DEFENSAS",   s: "DEF", e: "🛡️", attrs: ["def", "fis", "rit"], lbl: ["DEF", "FIS", "RIT"], nombre: "DEF · FIS · RIT" },
   { k: "mc",  t: "MEDIOS",     s: "MC",  e: "🎯", attrs: ["pas", "fis", "rit"], lbl: ["PAS", "FIS", "RIT"], nombre: "PAS · FIS · RIT" },
-  { k: "ext", t: "EXTREMOS",   s: "EXT", e: "⚡", attrs: ["pas", "rit", "tir"], lbl: ["PAS", "RIT", "TIR"], nombre: "PAS · RIT · TIR" }
+  { k: "ext", t: "EXTREMOS",   s: "EXT", e: "⚡", attrs: ["pas", "rit", "tir"], lbl: ["PAS", "RIT", "TIR"], nombre: "PAS · RIT · TIR" },
+  { k: "por", t: "PORTEROS",   s: "GK",  e: "🧤", gk: true, nombre: "3 mejores de EST · PAR · REF · SAQ · RIT · FIS" }
 ];
+// Atributos que se enseñan en una carta especial: los fijos de la posición o, en los porteros, sus 3 más altos
+const attrsEsp = (pos, w) => pos.gk ? GK_ATRS.slice().sort((a, b) => w[b] - w[a]).slice(0, 3) : pos.attrs;
 const ESP_TIPOS = [
   { k: "icono", t: "Cartas Icono", e: "👑", marca: "👑", min: 95, max: 100, texto: "95 – 99", sub: "Las leyendas" },
   { k: "toty",  t: "Cartas TOTY",  e: "🏆", marca: "🏆", min: 90, max: 95,  texto: "90 – 95", sub: "Equipo del año" },
@@ -3072,18 +3146,29 @@ function listaEspeciales() {
   Object.values(dbGlobal.jugadores || {}).forEach(j => { if (j && j.name) avatares[j.name] = j.avatar || j.name.substring(0, 2).toUpperCase(); });
 
   const res = {};
-  ESP_TIPOS.forEach(t => { res[t.k] = { del: [], def: [], mc: [], ext: [] }; });
+  ESP_TIPOS.forEach(t => { res[t.k] = { del: [], def: [], mc: [], ext: [], por: [] }; });
   mapa.forEach((lista, nombre) => {
     const ganadas = new Set();                                   // "tipo|pos": solo cuenta la primera vez
     for (let i = N_ULTIMOS - 1; i < lista.length; i++) {
       const w = atributosDeVentana(lista.slice(i - N_ULTIMOS + 1, i + 1), i + 1);
       ESP_POS.forEach(pos => {
+        if (pos.gk) return;
         const media = pos.attrs.reduce((acc, k) => acc + w[k], 0) / 3;
         const tipo = ESP_TIPOS.find(t => media >= t.min && media < t.max);
         if (!tipo || ganadas.has(tipo.k + "|" + pos.k)) return;
         ganadas.add(tipo.k + "|" + pos.k);
         res[tipo.k][pos.k].push({ nombre, avatar: avatares[nombre] || nombre.substring(0, 2).toUpperCase(), w, media, ts: lista[i].ts, ventana: lista.slice(i - N_ULTIMOS + 1, i + 1) });
       });
+    }
+    // Porteros: igual, pero con los últimos 10 partidos jugados de GK
+    const gk = lista.filter(esPartidoGK), por = ESP_POS.find(pos => pos.gk);
+    for (let i = N_ULTIMOS - 1; i < gk.length; i++) {
+      const ventana = gk.slice(i - N_ULTIMOS + 1, i + 1);
+      const w = atributosGK(ventana, lista.indexOf(gk[i]) + 1);
+      const tipo = ESP_TIPOS.find(t => w.ovr >= t.min && w.ovr < t.max);
+      if (!tipo || ganadas.has(tipo.k + "|" + por.k)) continue;
+      ganadas.add(tipo.k + "|" + por.k);
+      res[tipo.k][por.k].push({ nombre, avatar: avatares[nombre] || nombre.substring(0, 2).toUpperCase(), w, media: w.ovr, ts: gk[i].ts, ventana });
     }
   });
   ESP_TIPOS.forEach(t => ESP_POS.forEach(pos => res[t.k][pos.k].sort((a, b) => b.media - a.media || a.ts - b.ts || a.nombre.localeCompare(b.nombre))));
@@ -3101,7 +3186,7 @@ function abrirCartaEspecial(tipo, pos, item) {
   v.especial = true;
   abrirCarta(v);
   document.querySelector("#modal .fifa-card").className = "fifa-card t-" + tipo.k;
-  $("card-note").textContent = `${tipo.t.toUpperCase()} · conseguida el ${fmtFechaEsp(item.ts)} · media de 3 atributos en 10 partidos`;
+  $("card-note").textContent = `${tipo.t.toUpperCase()} · conseguida el ${fmtFechaEsp(item.ts)} · media de 3 atributos en 10 partidos${pos.gk ? " de portero" : ""}`;
 }
 
 function cartaEspecial(tipo, pos, item) {
@@ -3119,7 +3204,7 @@ function cartaEspecial(tipo, pos, item) {
   top.append(left);
   inn.append(top, el("h4", "sp-name", item.nombre));
   const st = el("div", "sp-stats");
-  pos.attrs.forEach((k, i) => { const sp = el("span", null, pos.lbl[i]); sp.prepend(el("b", null, String(item.w[k]))); st.append(sp); });
+  attrsEsp(pos, item.w).forEach((k, i) => { const sp = el("span", null, pos.gk ? k.toUpperCase() : pos.lbl[i]); sp.prepend(el("b", null, String(item.w[k]))); st.append(sp); });
   inn.append(st);
   card.append(inn); btn.append(card);
   const abrir = () => abrirCartaEspecial(tipo, pos, item);
