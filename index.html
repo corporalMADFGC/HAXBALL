@@ -503,6 +503,12 @@ td.name:hover .nm{text-decoration:underline}
 .oc-name{max-width:98%;width:98%;font-weight:800;font-size:3.55cqw;line-height:1.1;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:.3cqw solid var(--c-linea);padding-top:.45cqw}
 .once-slot.clicable{cursor:pointer;transition:transform .12s ease}
 .once-slot.clicable:hover,.once-slot.clicable:focus-visible{transform:translate(-50%,-50%) scale(1.08);z-index:2;outline:none}
+/* ONCE DE LA TEMPORADA */
+.time-bar button.tab-once{margin-left:0}
+.time-bar button.tab-once.tab-once-temp{margin-left:auto;background:linear-gradient(135deg,#fffbe6,#d9bd6a 55%,#8fb8e8)!important;border-color:#8a6d1c!important;color:#3a2a00!important}
+.time-bar button.tab-once.tab-once-temp+button.tab-once{margin-left:0}
+.once-pitch.temp .once-card{transform:scale(.84)}
+.once-sem{position:absolute;left:50%;top:50%;transform:translate(-50%,0);margin-top:11.9cqw;padding:.3cqw 1.4cqw;border-radius:99px;background:rgba(0,0,0,.72);border:.2cqw solid rgba(247,216,120,.7);color:#f7d878;font-size:2.3cqw;font-weight:800;line-height:1.2;letter-spacing:.4px;white-space:nowrap;pointer-events:none;font-family:"Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase}
 /* Carta ampliada de un jugador del once */
 #modal-once-carta{z-index:1100}
 .oc-det{position:relative;max-height:96vh;overflow-y:auto;overflow-x:hidden;padding:10px 6px 12px;display:flex;flex-direction:column;align-items:center}
@@ -559,12 +565,12 @@ td.name:hover .nm{text-decoration:underline}
 [hidden]{display:none!important}
 .time-bar button.tab-esp{background:linear-gradient(135deg,#7b3fe4,#3b1c8c 60%,#0a2a6b)!important;border-color:#5b2bc4!important;color:#fff!important;font-weight:800;letter-spacing:.4px;box-shadow:0 2px 8px rgba(91,43,196,.4)}
 .time-bar button.tab-esp[aria-selected=true]{outline:2px solid #f0b429;outline-offset:1px}
-.fifa-card.t-icono,.sp-card.t-icono,.sp-tile.t-icono{--c-borde:linear-gradient(160deg,#fffbe6,#d9bd6a 55%,#8fb8e8);--c-fondo:linear-gradient(170deg,#ffffff 0%,#f3ecd0 38%,#e6d28e 72%,#cfe0f2 100%);--c-txt:#5a4310;--c-linea:rgba(90,67,16,.4);--c-av:#5a4310;--c-av-borde:#fffbe6;--c-glow:rgba(255,236,160,.9)}
-.fifa-card.t-toty,.sp-card.t-toty,.sp-tile.t-toty{--c-borde:linear-gradient(160deg,#ffe58a,#c8941c 55%,#6b4a08);--c-fondo:linear-gradient(170deg,#1646a8 0%,#0b2a6b 45%,#050f2e 100%);--c-txt:#f7d878;--c-linea:rgba(247,216,120,.55);--c-av:#f7d878;--c-av-borde:#0b2a6b;--c-glow:rgba(90,150,255,.9)}
-.fifa-card.t-potm,.sp-card.t-potm,.sp-tile.t-potm{--c-borde:linear-gradient(160deg,#e6ccff,#8a4de8 55%,#3c1486);--c-fondo:linear-gradient(170deg,#9a5cff 0%,#5a24b8 45%,#2a0c63 100%);--c-txt:#ffffff;--c-linea:rgba(255,255,255,.45);--c-av:#ffffff;--c-av-borde:#5a24b8;--c-glow:rgba(220,170,255,.9)}
-.fifa-card.t-toty .tend,.fifa-card.t-potm .tend{filter:brightness(1.3)}
-.fifa-card.t-toty .card-avatar,.fifa-card.t-potm .card-avatar{color:#0b1530}
-.fifa-card.t-icono .card-avatar{color:#fffbe6}
+.fifa-card.t-icono,.sp-card.t-icono,.sp-tile.t-icono,.once-card.t-icono,.fifa-card.t-epica,.once-card.t-epica{--c-borde:linear-gradient(160deg,#fffbe6,#d9bd6a 55%,#8fb8e8);--c-fondo:linear-gradient(170deg,#ffffff 0%,#f3ecd0 38%,#e6d28e 72%,#cfe0f2 100%);--c-txt:#5a4310;--c-linea:rgba(90,67,16,.4);--c-av:#5a4310;--c-av-borde:#fffbe6;--c-glow:rgba(255,236,160,.9)}
+.fifa-card.t-toty,.sp-card.t-toty,.sp-tile.t-toty,.once-card.t-toty{--c-borde:linear-gradient(160deg,#ffe58a,#c8941c 55%,#6b4a08);--c-fondo:linear-gradient(170deg,#1646a8 0%,#0b2a6b 45%,#050f2e 100%);--c-txt:#f7d878;--c-linea:rgba(247,216,120,.55);--c-av:#f7d878;--c-av-borde:#0b2a6b;--c-glow:rgba(90,150,255,.9)}
+.fifa-card.t-potm,.sp-card.t-potm,.sp-tile.t-potm,.once-card.t-potm,.fifa-card.t-totw,.once-card.t-totw{--c-borde:linear-gradient(160deg,#e6ccff,#8a4de8 55%,#3c1486);--c-fondo:linear-gradient(170deg,#9a5cff 0%,#5a24b8 45%,#2a0c63 100%);--c-txt:#ffffff;--c-linea:rgba(255,255,255,.45);--c-av:#ffffff;--c-av-borde:#5a24b8;--c-glow:rgba(220,170,255,.9)}
+.fifa-card.t-toty .tend,.fifa-card.t-potm .tend,.fifa-card.t-totw .tend{filter:brightness(1.3)}
+.fifa-card.t-toty .card-avatar,.fifa-card.t-potm .card-avatar,.fifa-card.t-totw .card-avatar{color:#0b1530}
+.fifa-card.t-icono .card-avatar,.fifa-card.t-epica .card-avatar{color:#fffbe6}
 #especiales-view{margin-top:4px}
 .sp-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
 .sp-tile{position:relative;overflow:hidden;cursor:pointer;border:2px solid transparent;border-radius:14px;padding:12px 8px 10px;text-align:center;color:var(--c-txt);background:var(--c-fondo);box-shadow:0 4px 14px rgba(0,0,0,.25);transition:transform .15s,box-shadow .15s}
@@ -844,6 +850,21 @@ td.name:hover .nm{text-decoration:underline}
   </div>
 </div>
 
+<div class="modal-overlay" id="modal-once-temp" onclick="cerrarOnceTemp()">
+  <div class="once-box" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="ot-titulo">
+    <button class="close-btn" onclick="cerrarOnceTemp()" aria-label="Cerrar">✕</button>
+    <div class="once-head">
+      <h3 id="ot-titulo">🌟 Once de la temporada</h3>
+      <div class="once-fechas"><b id="ot-fechas">–</b><small id="ot-sub"></small></div>
+    </div>
+    <div class="once-body">
+      <div class="once-pitch temp" id="ot-pitch"></div>
+      <div class="once-vacio" id="ot-vacio" hidden></div>
+      <div class="once-pie" id="ot-pie"></div>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-once-carta" onclick="cerrarCartaOnce()">
   <div class="oc-det" id="modal-oc" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Carta del jugador en el once de la semana">
     <button class="close-btn" onclick="cerrarCartaOnce()" aria-label="Cerrar">✕</button>
@@ -1002,6 +1023,10 @@ function pintarTiempo() {
     Object.keys(dbArchivo).map(Number).sort((a, b) => a - b)
       .forEach(n => boton("📁 Temporada " + n, tiempoFiltro === "arch:" + n, () => elegirTiempo("arch:" + n)));
   }
+  const bOnceT = el("button", "tab-once tab-once-temp", "🌟 ONCE DE LA TEMPORADA");
+  bOnceT.type = "button";
+  bOnceT.addEventListener("click", abrirOnceTemp);
+  cont.append(bOnceT);
   const bOnce = el("button", "tab-once", "⭐ ONCE DE LA SEMANA");
   bOnce.type = "button";
   bOnce.addEventListener("click", abrirOnce);
@@ -1830,6 +1855,8 @@ function ultimosPartidos(nombre, modo, saltar = 0) {     // "saltar" = cuántos 
 }
 const topar = (v) => Math.min(TOPE_ATR, Math.floor(v + 1e-9));
 const claseTier = (ovr) => (ovr <= 64 ? "t-bronce" : ovr <= 74 ? "t-plata" : "t-oro");   // bronce ≤64 · plata 65–74 · oro ≥75
+// Once de la temporada: media >95 épica (aspecto Icono) · >90 TOTY · >85 TOTW (aspecto POTM); por debajo, la carta normal
+const claseTierTemp = (ovr) => (ovr > 95 ? "t-epica" : ovr > 90 ? "t-toty" : ovr > 85 ? "t-totw" : claseTier(ovr));
 
 // Posiciones (sin contar FIS): cada una lleva sus atributos en orden de importancia. POR (portero) está pendiente de definir.
 const POSICIONES = [
@@ -2052,7 +2079,7 @@ function derivar(v) {
   return v;
 }
 
-// Goles recibidos por partido como portero (!gk), por nombre de jugador, con los partidos de 5v5 o más del periodo mostrado.
+// Goles recibidos por partido como portero (!gk), por nick actual del jugador, con los partidos de 5v5 o más del periodo mostrado.
 // Cuenta como partido de portero el que lleva gk=true (el bot lo guarda desde ahora) o, en los antiguos, el que tiene algún gol encajado o parada con !gk.
 function porterosPorPartido() {
   const mapa = {};
@@ -2061,7 +2088,8 @@ function porterosPorPartido() {
     if (!(h.participantes || []).some(x => x.conceded !== undefined)) return;   // partidos de antes de que se contaran los goles recibidos
     (h.participantes || []).forEach(x => {
       if (!(x.gk === true || (x.conceded || 0) > 0 || (x.savesPortero || 0) > 0)) return;
-      const a = mapa[x.name] || (mapa[x.name] = { goles: 0, pj: 0 });
+      const nom = nomX(x);   // nick ACTUAL del jugador (no el que usó ese día): así un cambio de nombre no parte sus datos de portero
+      const a = mapa[nom] || (mapa[nom] = { goles: 0, pj: 0 });
       a.goles += x.conceded || 0; a.pj++;
     });
   });
@@ -3134,6 +3162,7 @@ async function load() {
   await cargarArchivos();
   render();
   if ($("modal-once").classList.contains("active")) pintarOnce();
+  if ($("modal-once-temp").classList.contains("active")) pintarOnceTemp();
   if ($("modal-lgj").classList.contains("active")) pintarJugadorLiga();
 }
 
@@ -3554,12 +3583,12 @@ const SVG_CAMPO = (() => {
     <path d="M26.69 86.5 A9.15 9.15 0 0 1 41.31 86.5" ${l}/></svg>`;
 })();
 
-function cartaOnce(s) {
+function cartaOnce(s, temp) {
   const slot = el("div", "once-slot");
   slot.style.left = s.x + "%"; slot.style.top = s.y + "%";
   const f = s.f;
   if (!f) { slot.append(el("div", "once-hueco", s.g === "DEF" && s.i === 0 ? "POR" : s.g)); return slot; }
-  const card = el("div", "once-card " + claseTier(f.ovr));
+  const card = el("div", "once-card " + (temp ? claseTierTemp(f.ovr) : claseTier(f.ovr)));
   const inner = el("div", "oc-in");
   const kLiga = ligaDb ? ligaEquipoPrincipal(f.n) : null;
   let badge;
@@ -3572,12 +3601,13 @@ function cartaOnce(s) {
   inner.append(el("div", "oc-ovr", String(f.ovr)), el("div", "oc-pos", s.g === "DEF" && s.i === 0 ? "POR" : (f.pos || "–")),
                badge, el("div", "oc-name", f.n));
   card.append(inner); slot.append(card);
+  if (temp) slot.append(el("div", "once-sem", "Semana " + f.sem));
   const posTxt = s.g === "DEF" && s.i === 0 ? "POR" : (f.pos || "–");
   slot.classList.add("clicable"); slot.tabIndex = 0; slot.setAttribute("role", "button");
   slot.setAttribute("aria-label", `Ver carta de ${f.n}`);
   slot.addEventListener("click", () => abrirCartaOnce(f, posTxt));
   slot.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirCartaOnce(f, posTxt); } });
-  slot.title = `${f.n} · ${f.pj} partido${f.pj === 1 ? "" : "s"} · ${f.goles} gol${f.goles === 1 ? "" : "es"} · ${f.asis} asist.` + (f.fuera ? " · cubre el puesto por falta de jugadores de esa posición" : "");
+  slot.title = (temp ? `Semana ${f.sem} · ` : "") + `${f.n} · ${f.pj} partido${f.pj === 1 ? "" : "s"} · ${f.goles} gol${f.goles === 1 ? "" : "es"} · ${f.asis} asist.` + (f.fuera ? " · cubre el puesto por falta de jugadores de esa posición" : "");
   return slot;
 }
 
@@ -3620,8 +3650,9 @@ function abrirCartaOnce(f, posTxt) {
     mvp: v.filter(e => e.esMvp).length, puntos: v.reduce((t, e) => t + (e.x && typeof e.x.puntosMVP === "number" ? e.x.puntosMVP : 0), 0)
   };
   const pct = st.pasesT > 0 ? Math.round((st.pasesC / st.pasesT) * 100) : 0;
-  $("oc-cap").textContent = `⭐ Once de la semana · ${fmtDiaLargo(onceKey)} – ${fmtDiaLargo(sumarDiasStr(onceKey, 6))}`;
-  $("oc-fifa").className = "fifa-card " + claseTier(f.ovr);
+  const lunesC = f.lunes || onceKey;
+  $("oc-cap").textContent = (f.lunes ? `🌟 Once de la temporada · Semana ${f.sem} · ` : "⭐ Once de la semana · ") + `${fmtDiaLargo(lunesC)} – ${fmtDiaLargo(sumarDiasStr(lunesC, 6))}`;
+  $("oc-fifa").className = "fifa-card " + (f.lunes ? claseTierTemp(f.ovr) : claseTier(f.ovr));
   $("oc-ovr").textContent = f.ovr;
   $("oc-posx").textContent = posTxt;
   $("oc-avatar").textContent = String(f.n).substring(0, 2).toUpperCase();
@@ -3705,6 +3736,58 @@ function abrirDetalleOnce(partido) {
 function cerrarDetalleOnce() { $("modal-once-detalle").classList.remove("active"); }
 function cerrarPartidosOnce() { cerrarDetalleOnce(); $("modal-once-partidos").classList.remove("active"); }
 function cerrarCartaOnce() { cerrarPartidosOnce(); $("modal-once-carta").classList.remove("active"); }
+// ---------- ONCE DE LA TEMPORADA ----------
+// Reúne las cartas de todos los onces semanales de la temporada y se queda, por puesto, con las de mayor media (formación 3-5-2).
+// Un jugador solo sale una vez (con su mejor carta). Debajo de cada carta se indica el nº de semana en que se consiguió (el mismo nº
+// que el once de la semana: "Semana N de M").
+let onceTempCache = { ref: null, len: -1, sem: -1, filtro: "", datos: null };
+function calcularOnceTemporada() {
+  const partidos = partidosParaOnce();
+  const hist = dbActiva().partidaHistorial || [];
+  const semanas = semanasOnce(partidos);
+  const c = onceTempCache;
+  if (c.datos && c.ref === hist && c.len === hist.length && c.sem === semanas.length && c.filtro === tiempoFiltro) return c.datos;
+  const conPartidos = new Set(partidos.map(p => lunesDe(diaClave(p.timestamp))));
+  const cands = [];
+  semanas.forEach((w, idx) => {
+    if (!conPartidos.has(w)) return;
+    calcularOnce(partidos, w).forEach(sl => {
+      if (!sl.f || !sl.f.n) return;
+      cands.push({ ...sl.f, g: sl.g === "DEF" && sl.i === 0 ? "POR" : sl.g, sem: idx + 1, lunes: w });
+    });
+  });
+  cands.sort((a, b) => b.ovr - a.ovr || b.pj - a.pj || a.sem - b.sem || String(a.n).localeCompare(String(b.n)));
+  const cupo = { POR: 1, DEF: 3, MC: 3, EXT: 2, DEL: 2 };
+  const grupos = { POR: [], DEF: [], MC: [], EXT: [], DEL: [] }, usados = new Set();
+  const poner = (c) => { grupos[c.g].push(c); usados.add(c.n); };
+  const gk = cands.find(c => c.g === "POR"); if (gk) poner(gk);                 // primero el portero
+  cands.forEach(c => { if (!usados.has(c.n) && grupos[c.g].length < cupo[c.g]) poner(c); });
+  const slots = ONCE_SLOTS.map(s => {
+    const key = s.g === "DEF" && s.i === 0 ? "POR" : s.g;
+    const idx = s.g === "DEF" ? (s.i === 0 ? 0 : s.i - 1) : s.i;
+    const y = key === "DEF" ? 70 : (s.g === "MC" && s.y === 56 ? 53 : s.y);   // un poco más juntas arriba para que quepa la semana bajo cada carta
+    return { ...s, y, f: grupos[key][idx] || null };
+  });
+  const datos = { slots, semanas: semanas.filter(w => conPartidos.has(w)).length };
+  onceTempCache = { ref: hist, len: hist.length, sem: semanas.length, filtro: tiempoFiltro, datos };
+  return datos;
+}
+function pintarOnceTemp() {
+  const { slots, semanas } = calcularOnceTemporada();
+  const num = tiempoFiltro.startsWith("arch:") ? tiempoFiltro.slice(5) : temporadaNum;
+  const pitch = $("ot-pitch"); pitch.textContent = "";
+  $("ot-fechas").textContent = `Temporada ${num}`;
+  const hay = slots.some(s => s.f);
+  $("ot-sub").textContent = hay ? `${semanas} semana${semanas === 1 ? "" : "s"} con partidos` : "";
+  pitch.hidden = !hay; $("ot-vacio").hidden = hay;
+  if (!hay) { $("ot-vacio").textContent = "Todavía no hay partidos para formar el once de la temporada."; $("ot-pie").textContent = ""; return; }
+  pitch.insertAdjacentHTML("beforeend", SVG_CAMPO);
+  slots.forEach(s => pitch.append(cartaOnce(s, true)));
+  $("ot-pie").textContent = "Las mejores cartas de los onces semanales de la temporada (un jugador solo sale una vez). Media > 95 épica · > 90 TOTY · > 85 TOTW. Debajo de cada carta, la semana en que se consiguió.";
+}
+function abrirOnceTemp() { $("modal-once-temp").classList.add("active"); pintarOnceTemp(); }
+function cerrarOnceTemp() { cerrarCartaOnce(); $("modal-once-temp").classList.remove("active"); }
+
 function abrirOnce() { onceKey = null; $("modal-once").classList.add("active"); pintarOnce(); }
 function cerrarOnce() { cerrarCartaOnce(); $("modal-once").classList.remove("active"); }
 function onceIr(d) {
@@ -3715,12 +3798,14 @@ function onceIr(d) {
   pintarOnce();
 }
 document.addEventListener("keydown", (e) => {
-  if (!$("modal-once").classList.contains("active")) return;
+  const enTemp = $("modal-once-temp").classList.contains("active");
+  if (!$("modal-once").classList.contains("active") && !enTemp) return;
   if ($("modal-pts").classList.contains("active")) return;
   if ($("modal-album").classList.contains("active")) return;
   if ($("modal-once-detalle").classList.contains("active")) { if (e.key === "Escape") cerrarDetalleOnce(); return; }
   if ($("modal-once-partidos").classList.contains("active")) { if (e.key === "Escape") cerrarPartidosOnce(); return; }
   if ($("modal-once-carta").classList.contains("active")) { if (e.key === "Escape") cerrarCartaOnce(); return; }
+  if (enTemp) { if (e.key === "Escape") cerrarOnceTemp(); return; }
   if (e.key === "Escape") cerrarOnce();
   else if (e.key === "ArrowLeft") onceIr(-1);
   else if (e.key === "ArrowRight") onceIr(1);
