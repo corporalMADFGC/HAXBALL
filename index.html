@@ -33,7 +33,8 @@ h1{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:clamp(1.8r
 .time-bar button[aria-selected=true],.tabs button[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 /* Fila superior: Temporada (azul) y Partidos (rojo) siempre con su color; separador; Diario/Semanal/Mensual en blanco */
 .time-bar{padding:5px 5px 8px;align-items:center}
-.time-bar .sep{flex:0 0 auto;width:1px;height:24px;background:var(--line);margin:0 12px}
+.tabs{align-items:center}
+.tabs .sep,.time-bar .sep{flex:0 0 auto;width:1px;height:24px;background:var(--line);margin:0 12px}
 .time-bar button.tab-temp{background:var(--blue)!important;border-color:var(--blue)!important;color:#fff!important}
 .time-bar button.tab-partidos{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important}
 .time-bar button.tab-temp[aria-selected=false],.time-bar button.tab-partidos[aria-selected=false]{opacity:.7}
@@ -998,7 +999,7 @@ function elegirTiempo(t) {
   render();
 }
 
-// Fila superior: [🏆 Temporada N (azul)] [🔴 Partidos (rojo)] | [Diario] [Semanal] [Mensual] [📁 temporadas cerradas]
+// Fila superior: [🏆 Temporada N (azul)] [🔴 Partidos (rojo)] | [📁 temporadas cerradas]  ·  Diario / Semanal / Mensual van en la fila de modalidades
 // Periodo (tiempoFiltro) y vista de partidos (tab === "partidos") se combinan: p. ej. Diario + Partidos = partidos de hoy.
 function pintarTiempo() {
   const cont = $("time-bar"); cont.textContent = "";
@@ -1016,12 +1017,10 @@ function pintarTiempo() {
   const bl = logoLiga(); bl.src = "escudos/laliga-boton.png"; bl.alt = "LA LIGA"; cont.lastChild.append(bl);
   boton("🔴 PARTIDOS", tab === "partidos", () => { tab = "partidos"; matchLimit = 20; render(); }, "tab-partidos");
   boton("💎 CARTAS ESPECIALES", tab === "especiales", () => { tab = "especiales"; render(); }, "tab-esp");
-  if (!enEsp) {
-    cont.append(el("span", "sep"));
-    [["diario", "📅 Diario"], ["semanal", "📅 Semanal"], ["mensual", "📅 Mensual"]]
-      .forEach(([k, t]) => boton(t, tiempoFiltro === k, () => elegirTiempo(k)));
-    Object.keys(dbArchivo).map(Number).sort((a, b) => a - b)
-      .forEach(n => boton("📁 Temporada " + n, tiempoFiltro === "arch:" + n, () => elegirTiempo("arch:" + n)));
+  if (!enEsp) {          // Diario / Semanal / Mensual están ahora en la barra de abajo (junto a TOTAL, 1V1…)
+    const cerradas = Object.keys(dbArchivo).map(Number).sort((a, b) => a - b);
+    if (cerradas.length) cont.append(el("span", "sep"));
+    cerradas.forEach(n => boton("📁 Temporada " + n, tiempoFiltro === "arch:" + n, () => elegirTiempo("arch:" + n)));
   }
   const bOnceT = el("button", "tab-once tab-once-temp", "🌟 ONCE DE LA TEMPORADA");
   bOnceT.type = "button";
@@ -2122,6 +2121,14 @@ function pintarTabs() {
     b.setAttribute("aria-selected", String(t === tab));
     b.textContent = t.toUpperCase();
     b.addEventListener("click", () => { tab = t; matchLimit = 20; render(); });
+    cont.append(b);
+  });
+  cont.append(el("span", "sep"));
+  [["diario", "📅 Diario"], ["semanal", "📅 Semanal"], ["mensual", "📅 Mensual"]].forEach(([k, t]) => {
+    const b = el("button", null, t);
+    b.type = "button";
+    b.setAttribute("aria-selected", String(tiempoFiltro === k));
+    b.addEventListener("click", () => elegirTiempo(k));
     cont.append(b);
   });
 }
