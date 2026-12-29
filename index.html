@@ -54,6 +54,16 @@ h1{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:clamp(1.8r
 .lg-sub,.lg-nav{display:flex;gap:6px;align-items:center;margin-bottom:12px}
 .lg-sub button,.lg-nav button{font-size:.85rem;font-weight:600;padding:6px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;cursor:pointer}
 .lg-sub button[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+/* Botón "Clasificación" con desplegable: Primera / Segunda División */
+.lg-dd{position:relative;display:inline-block}
+.lg-caret{display:inline-block;margin-left:6px;font-size:.7em;transition:transform .15s}
+.lg-ddb[aria-expanded=true] .lg-caret{transform:rotate(180deg)}
+.lg-ddm{position:absolute;left:0;top:calc(100% + 6px);z-index:30;min-width:210px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.lg-ddm[hidden]{display:none}
+.lg-sub .lg-ddm button{display:block;width:100%;text-align:left;border:0;border-radius:8px;padding:9px 12px;font-size:.9rem;font-weight:600;background:transparent;color:var(--ink)}
+.lg-sub .lg-ddm button:hover,.lg-sub .lg-ddm button:focus-visible{background:var(--line);outline:none}
+.lg-sub .lg-ddm button[aria-selected=true]{background:var(--blue);color:#fff}
+table.lg-t.lg-t2{min-width:420px}
 .lg-nav{justify-content:center}.lg-nav button:disabled{opacity:.35;cursor:default}.lg-nav b{min-width:190px;text-align:center}
 .lg-esc{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:30px;height:30px;border-radius:50%;font-size:.6rem;font-weight:800;border:1px solid rgba(0,0,0,.15)}
 .lg-wrap{--lg-head:#e6e8ec;--lg-alt:#f1f2f4;--lg-row:#fff;--lg-pos:#1b2a5e;--lg-txt:#6b7280;--lg-name:#111827;background:var(--lg-row);border:1px solid var(--line);border-radius:4px;overflow-x:auto}
@@ -1050,14 +1060,41 @@ function pintarCuenta() {
 }
 
 // ---------- LA LIGA (liga.json lo publica el bot) ----------
-let ligaDb = null, ligaSub = "clasificacion", ligaJornadaSel = null, ligaJornadaUlt = null;
+let ligaDb = null, ligaSub = "clasificacion", ligaJornadaSel = null, ligaJornadaUlt = null;   // ligaSub: clasificacion | jornadas | goleadores | segunda
+let ligaMenuAbierto = false;                                  // desplegable del botón "Clasificación" (Primera / Segunda)
 async function cargarLiga() {
   try {
     const r = await fetch("liga.json?t=" + Date.now());
     ligaDb = r.ok ? await r.json() : null;
   } catch (e) { ligaDb = null; }
 }
-function ligaEq(k) { return (ligaDb.equipos || []).find(e => e.k === k) || { k, n: k, a: k.slice(0, 3).toUpperCase(), col: "#64748b" }; }
+function ligaEq(k) { return (ligaDb.equipos || []).find(e => e.k === k) || SEGUNDA_EQ[k] || { k, n: k, a: k.slice(0, 3).toUpperCase(), col: "#64748b" }; }
+// SEGUNDA DIVISIÓN (2026-27): k = nombre del archivo del escudo en la carpeta escudos/ (k.png). Si falta el escudo sale un círculo con las siglas (a) y el color (col).
+const SEGUNDA_EQUIPOS = [
+  { k: "albacete",      n: "Albacete Balompié", a: "ALB", col: "#e5e7eb" },
+  { k: "almeria",       n: "UD Almería",        a: "ALM", col: "#ee1119" },
+  { k: "andorra",       n: "FC Andorra",        a: "AND", col: "#0033a0" },
+  { k: "burgos",        n: "Burgos CF",         a: "BUR", col: "#e5e7eb" },
+  { k: "cadiz",         n: "Cádiz CF",          a: "CAD", col: "#fbd000" },
+  { k: "castellon",     n: "CD Castellón",      a: "CAS", col: "#1a1a1a" },
+  { k: "celtab",        n: "Celta B",           a: "CEB", col: "#8ac3ee" },
+  { k: "ceuta",         n: "AD Ceuta",          a: "CEU", col: "#f3f4f6" },
+  { k: "cordoba",       n: "Córdoba CF",        a: "COR", col: "#0a7d3c" },
+  { k: "eibar",         n: "SD Eibar",          a: "EIB", col: "#0b4c9c" },
+  { k: "eldense",       n: "CD Eldense",        a: "ELD", col: "#1d4e89" },
+  { k: "girona",        n: "Girona FC",         a: "GIR", col: "#cd2534" },
+  { k: "granada",       n: "Granada CF",        a: "GRA", col: "#c8102e" },
+  { k: "laspalmas",     n: "UD Las Palmas",     a: "LPA", col: "#ffcd00" },
+  { k: "leganes",       n: "CD Leganés",        a: "LEG", col: "#1d5fa8" },
+  { k: "mallorca",      n: "RCD Mallorca",      a: "MLL", col: "#e20613" },
+  { k: "oviedo",        n: "Real Oviedo",       a: "OVI", col: "#00508f" },
+  { k: "realsociedadb", n: "Real Sociedad B",   a: "RSB", col: "#0067b1" },
+  { k: "sabadell",      n: "CE Sabadell",       a: "SAB", col: "#1d4e9e" },
+  { k: "sporting",      n: "Sporting de Gijón", a: "SPO", col: "#d4001f" },
+  { k: "tenerife",      n: "CD Tenerife",       a: "TEN", col: "#0057b8" },
+  { k: "valladolid",    n: "Real Valladolid",   a: "VLL", col: "#5b2a86" }
+];
+const SEGUNDA_EQ = Object.fromEntries(SEGUNDA_EQUIPOS.map(e => [e.k, e]));
 const LIGA_RUTA_ESCUDOS = "escudos/";      // carpeta junto a index.html con una imagen por equipo: barca.png, madrid.png, ... (png, webp, jpg o svg; si falta, bolita de color)
 function ligaEscudo(k) {
   const e = ligaEq(k), c = (e.col || "#64748b").replace("#", "");
@@ -1120,19 +1157,38 @@ function pintarLiga() {
   const jug = ligaDb.jornada, total = ligaDb.totalJornadas || 38;
   if (ligaJornadaSel == null || ligaJornadaUlt !== jug) { ligaJornadaSel = Math.min(jug, total); ligaJornadaUlt = jug; }
 
+  const segunda = ligaSub === "segunda";
   const cab = el("div", "lg-head");
-  cab.append(el("b", null, ligaDb.terminada ? "LA LIGA · Finalizada" : `LA LIGA · Jornada ${jug} de ${total}`));
-  cab.firstChild.prepend(logoLiga());
-  const cuenta = el("span", null, ligaTextoResta()); cuenta.id = "liga-cuenta"; cab.append(cuenta);
+  if (segunda) cab.append(el("b", null, "SEGUNDA DIVISIÓN"));
+  else {
+    cab.append(el("b", null, ligaDb.terminada ? "LA LIGA · Finalizada" : `LA LIGA · Jornada ${jug} de ${total}`));
+    cab.firstChild.prepend(logoLiga());
+    const cuenta = el("span", null, ligaTextoResta()); cuenta.id = "liga-cuenta"; cab.append(cuenta);
+  }
   cont.append(cab);
 
   const sub = el("div", "lg-sub");
-  [["clasificacion", "📊 Clasificación"], ["jornadas", "📅 Jornadas"], ["goleadores", "⚽ Goleadores"]].forEach(([k, t]) => {
+  // "Clasificación" es un botón con flechita que despliega las dos clasificaciones (Primera y Segunda)
+  const dd = el("div", "lg-dd");
+  const bC = el("button", "lg-ddb", "📊 Clasificación"); bC.type = "button";
+  bC.setAttribute("aria-selected", String(ligaSub === "clasificacion" || segunda));
+  bC.setAttribute("aria-haspopup", "true"); bC.setAttribute("aria-expanded", String(ligaMenuAbierto));
+  bC.append(el("span", "lg-caret", "▾"));
+  const menu = el("div", "lg-ddm"); menu.hidden = !ligaMenuAbierto; menu.setAttribute("role", "menu");
+  [["clasificacion", "Primera División"], ["segunda", "Segunda División"]].forEach(([k, t]) => {
+    const it = el("button", null, t); it.type = "button"; it.setAttribute("role", "menuitem"); it.setAttribute("aria-selected", String(ligaSub === k));
+    it.addEventListener("click", (e) => { e.stopPropagation(); ligaSub = k; ligaMenuAbierto = false; pintarLiga(); });
+    menu.append(it);
+  });
+  bC.addEventListener("click", (e) => { e.stopPropagation(); ligaMenuAbierto = !ligaMenuAbierto; menu.hidden = !ligaMenuAbierto; bC.setAttribute("aria-expanded", String(ligaMenuAbierto)); });
+  dd.append(bC, menu); sub.append(dd);
+  if (!segunda) [["jornadas", "📅 Jornadas"], ["goleadores", "⚽ Goleadores"]].forEach(([k, t]) => {       // la Segunda no tiene jornadas ni goleadores
     const b = el("button", null, t); b.type = "button"; b.setAttribute("aria-selected", String(ligaSub === k));
     b.addEventListener("click", () => { ligaSub = k; pintarLiga(); });
     sub.append(b);
   });
   cont.append(sub);
+  if (segunda) { pintarSegundaTabla(cont); return; }
   if (ligaSub === "clasificacion") pintarLigaTabla(cont); else if (ligaSub === "goleadores") pintarLigaGoleadores(cont); else pintarLigaJornadas(cont);
 
   const det = el("details", "lg-cmds");
@@ -1141,6 +1197,39 @@ function pintarLiga() {
   (ligaDb.equipos || []).forEach(e => { const f = el("div", "lg-cmd"); f.append(ligaEscudo(e.k), el("span", null, `${e.cmd} · ${e.n}`)); g.append(f); });
   det.append(g, el("p", "lg-nota", `Cada ${ligaDb.ptsPorGol || 100} puntos que sumen los jugadores de un equipo = 1 gol. En la tabla de goleadores, un jugador suma 1 gol por cada ${ligaDb.ptsPorGol || 100} pts que haga él solo en el mismo partido de jornada. Gana la jornada el equipo con más goles (3 pts; empate 1 pt). En la sala, !equipos muestra esta lista.`));
   cont.append(det);
+}
+// Cierra el desplegable al pulsar fuera o con Escape
+function cerrarMenuLiga() {
+  if (!ligaMenuAbierto) return;
+  ligaMenuAbierto = false;
+  const m = document.querySelector(".lg-ddm"), b = document.querySelector(".lg-ddb");
+  if (m) m.hidden = true;
+  if (b) b.setAttribute("aria-expanded", "false");
+}
+document.addEventListener("click", cerrarMenuLiga);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarMenuLiga(); });
+
+// SEGUNDA DIVISIÓN: solo acumula puntos (sin jornadas ni goleadores). De momento todos los equipos a 0: aquí se enganchará la puntuación cuando la definamos.
+function segundaPuntos(k) { return 0; }
+function pintarSegundaTabla(cont) {
+  const filas = SEGUNDA_EQUIPOS.map(e => ({ k: e.k, pts: segundaPuntos(e.k) }));
+  filas.sort((a, b) => b.pts - a.pts || SEGUNDA_EQ[a.k].n.localeCompare(SEGUNDA_EQ[b.k].n, "es"));
+  const wrap = el("div", "lg-wrap"), t = el("table", "lg-t lg-t2");
+  const th = el("thead"), trh = el("tr");
+  [["POSICIÓN", ""], ["EQUIPO", "lg-eqh"], ["PUNTOS", ""]].forEach(([h, c]) => trh.append(el("th", c || null, h)));
+  th.append(trh); t.append(th);
+  const tb = el("tbody");
+  filas.forEach((f, i) => {
+    const tr = el("tr");
+    tr.append(el("td", "lg-pos", String(i + 1)));
+    const td = el("td", "lg-eq"), n = el("span", "lg-eqn");
+    n.append(ligaEscudo(f.k), el("span", null, ligaEq(f.k).n));
+    td.append(n); tr.append(td);
+    tr.append(el("td", "lg-pts", String(f.pts || 0)));
+    tb.append(tr);
+  });
+  t.append(tb); wrap.append(t); cont.append(wrap);
+  cont.append(el("p", "lg-nota", "Segunda División: la clasificación empezará a puntuar próximamente."));
 }
 function pintarLigaTabla(cont) {
   const filas = (ligaDb.equipos || []).map(e => ({ k: e.k, ...(ligaDb.tabla[e.k] || {}) }));
