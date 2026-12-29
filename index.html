@@ -63,7 +63,13 @@ h1{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:clamp(1.8r
 .lg-sub .lg-ddm button{display:block;width:100%;text-align:left;border:0;border-radius:8px;padding:9px 12px;font-size:.9rem;font-weight:600;background:transparent;color:var(--ink)}
 .lg-sub .lg-ddm button:hover,.lg-sub .lg-ddm button:focus-visible{background:var(--line);outline:none}
 .lg-sub .lg-ddm button[aria-selected=true]{background:var(--blue);color:#fff}
-table.lg-t.lg-t2{min-width:420px}
+.lg-wrap.lg-wrap2{max-width:640px}
+table.lg-t.lg-t2{min-width:0;table-layout:fixed}
+table.lg-t.lg-t2 th:nth-child(1),table.lg-t.lg-t2 td:nth-child(1){width:100px}
+table.lg-t.lg-t2 th:nth-child(3),table.lg-t.lg-t2 td:nth-child(3){width:110px}
+table.lg-t.lg-t2 th.lg-eqh{text-align:left;padding-left:30px}
+table.lg-t.lg-t2 td.lg-eq{min-width:0;padding-left:30px;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:520px){table.lg-t.lg-t2 th:nth-child(1),table.lg-t.lg-t2 td:nth-child(1){width:82px}table.lg-t.lg-t2 th:nth-child(3),table.lg-t.lg-t2 td:nth-child(3){width:70px}table.lg-t.lg-t2 th.lg-eqh,table.lg-t.lg-t2 td.lg-eq{padding-left:12px}table.lg-t.lg-t2 th{font-size:.72rem;padding:0 4px}}
 .lg-nav{justify-content:center}.lg-nav button:disabled{opacity:.35;cursor:default}.lg-nav b{min-width:190px;text-align:center}
 .lg-esc{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:30px;height:30px;border-radius:50%;font-size:.6rem;font-weight:800;border:1px solid rgba(0,0,0,.15)}
 .lg-wrap{--lg-head:#e6e8ec;--lg-alt:#f1f2f4;--lg-row:#fff;--lg-pos:#1b2a5e;--lg-txt:#6b7280;--lg-name:#111827;background:var(--lg-row);border:1px solid var(--line);border-radius:4px;overflow-x:auto}
@@ -1069,7 +1075,7 @@ async function cargarLiga() {
   } catch (e) { ligaDb = null; }
 }
 function ligaEq(k) { return (ligaDb.equipos || []).find(e => e.k === k) || SEGUNDA_EQ[k] || { k, n: k, a: k.slice(0, 3).toUpperCase(), col: "#64748b" }; }
-// SEGUNDA DIVISIÓN (2026-27): k = nombre del archivo del escudo en la carpeta escudos/ (k.png). Si falta el escudo sale un círculo con las siglas (a) y el color (col).
+// SEGUNDA DIVISIÓN (2026-27): k = nombre del archivo del escudo en la carpeta escudos/ (k.png); f = otros nombres de archivo que también se prueban. Si falta el escudo sale un círculo con las siglas (a) y el color (col).
 const SEGUNDA_EQUIPOS = [
   { k: "albacete",      n: "Albacete Balompié", a: "ALB", col: "#e5e7eb" },
   { k: "almeria",       n: "UD Almería",        a: "ALM", col: "#ee1119" },
@@ -1077,18 +1083,18 @@ const SEGUNDA_EQUIPOS = [
   { k: "burgos",        n: "Burgos CF",         a: "BUR", col: "#e5e7eb" },
   { k: "cadiz",         n: "Cádiz CF",          a: "CAD", col: "#fbd000" },
   { k: "castellon",     n: "CD Castellón",      a: "CAS", col: "#1a1a1a" },
-  { k: "celtab",        n: "Celta B",           a: "CEB", col: "#8ac3ee" },
+  { k: "celtab",        n: "Celta B",           a: "CEB", col: "#8ac3ee", f: ["celta"] },
   { k: "ceuta",         n: "AD Ceuta",          a: "CEU", col: "#f3f4f6" },
   { k: "cordoba",       n: "Córdoba CF",        a: "COR", col: "#0a7d3c" },
   { k: "eibar",         n: "SD Eibar",          a: "EIB", col: "#0b4c9c" },
   { k: "eldense",       n: "CD Eldense",        a: "ELD", col: "#1d4e89" },
   { k: "girona",        n: "Girona FC",         a: "GIR", col: "#cd2534" },
   { k: "granada",       n: "Granada CF",        a: "GRA", col: "#c8102e" },
-  { k: "laspalmas",     n: "UD Las Palmas",     a: "LPA", col: "#ffcd00" },
+  { k: "laspalmas",     n: "UD Las Palmas",     a: "LPA", col: "#ffcd00", f: ["udlaspalmas"] },
   { k: "leganes",       n: "CD Leganés",        a: "LEG", col: "#1d5fa8" },
   { k: "mallorca",      n: "RCD Mallorca",      a: "MLL", col: "#e20613" },
-  { k: "oviedo",        n: "Real Oviedo",       a: "OVI", col: "#00508f" },
-  { k: "realsociedadb", n: "Real Sociedad B",   a: "RSB", col: "#0067b1" },
+  { k: "oviedo",        n: "Real Oviedo",       a: "OVI", col: "#00508f", f: ["realoviedo"] },
+  { k: "realsociedadb", n: "Real Sociedad B",   a: "RSB", col: "#0067b1", f: ["realsociedad"] },
   { k: "sabadell",      n: "CE Sabadell",       a: "SAB", col: "#1d4e9e" },
   { k: "sporting",      n: "Sporting de Gijón", a: "SPO", col: "#d4001f" },
   { k: "tenerife",      n: "CD Tenerife",       a: "TEN", col: "#0057b8" },
@@ -1102,10 +1108,13 @@ function ligaEscudo(k) {
   const s = el("span", "lg-esc lg-img");
   const img = document.createElement("img");
   img.alt = e.n; img.loading = "lazy";
-  const exts = ["png", "PNG", "webp", "WEBP", "jpg", "JPG", "jpeg", "JPEG", "svg", "SVG"]; let n = 0;
-  img.src = LIGA_RUTA_ESCUDOS + k + "." + exts[0];
+  const exts = ["png", "PNG", "webp", "WEBP", "jpg", "JPG", "jpeg", "JPEG", "svg", "SVG"];
+  const rutas = [];
+  [k].concat((SEGUNDA_EQ[k] && SEGUNDA_EQ[k].f) || []).forEach(nom => exts.forEach(x => rutas.push(LIGA_RUTA_ESCUDOS + nom + "." + x)));   // el nombre del equipo y, si lo tiene, sus nombres alternativos
+  let n = 0;
+  img.src = rutas[0];
   img.addEventListener("error", () => {
-    if (++n < exts.length) { img.src = LIGA_RUTA_ESCUDOS + k + "." + exts[n]; return; }   // prueba otras extensiones
+    if (++n < rutas.length) { img.src = rutas[n]; return; }   // prueba otras extensiones y nombres
     s.classList.remove("lg-img"); s.textContent = e.a; s.style.background = e.col; s.style.color = lum > 150 ? "#111" : "#fff";   // sin escudo: círculo con las siglas
   });
   s.append(img);
@@ -1214,7 +1223,7 @@ function segundaPuntos(k) { return 0; }
 function pintarSegundaTabla(cont) {
   const filas = SEGUNDA_EQUIPOS.map(e => ({ k: e.k, pts: segundaPuntos(e.k) }));
   filas.sort((a, b) => b.pts - a.pts || SEGUNDA_EQ[a.k].n.localeCompare(SEGUNDA_EQ[b.k].n, "es"));
-  const wrap = el("div", "lg-wrap"), t = el("table", "lg-t lg-t2");
+  const wrap = el("div", "lg-wrap lg-wrap2"), t = el("table", "lg-t lg-t2");
   const th = el("thead"), trh = el("tr");
   [["POSICIÓN", ""], ["EQUIPO", "lg-eqh"], ["PUNTOS", ""]].forEach(([h, c]) => trh.append(el("th", c || null, h)));
   th.append(trh); t.append(th);
