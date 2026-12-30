@@ -182,6 +182,21 @@ table.lg-t{min-width:640px;font-size:.9rem;border-collapse:collapse;width:100%}
 .oi-j{position:relative}
 .oi-cap{position:absolute;top:-4px;left:calc(50% + 12px);width:19px;height:19px;border-radius:50%;background:#f0b429;border:2px solid #fff;color:#3b2a00;font-size:.68rem;font-weight:900;line-height:15px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.45)}
 .oi-j.vacio{opacity:.5}
+.oi-copa{position:absolute;top:14px;right:14px;z-index:1;border:2px solid #fff;border-radius:999px;background:#f0b429;color:#3b2a00;font-weight:900;font-size:.76rem;padding:6px 12px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.oi-med.copa{font-size:.66rem}
+@media(max-width:420px){.oi-copa{font-size:.66rem;padding:4px 8px;top:11px;right:10px}}
+.cp-cuadro{display:grid;grid-template-columns:repeat(4,minmax(170px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}
+.cp-col{display:flex;flex-direction:column;min-width:0}
+.cp-col h4{margin:0 0 8px;text-align:center;font-size:.8rem;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+.cp-cruces{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:8px}
+.cp-cruce{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.cp-eq{display:flex;align-items:center;gap:6px;height:32px;padding:0 8px;font-size:.78rem;font-weight:700}
+.cp-eq+.cp-eq{border-top:1px solid var(--line)}
+.cp-eq .lg-esc{width:20px;height:20px}
+.cp-eq span:not(.lg-esc){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cp-eq.vacio{color:var(--mut);font-weight:500}
+.cp-eq.pasa{background:rgba(34,164,71,.16)}.cp-eq.fuera{opacity:.45}
+.cp-campeon{text-align:center;font-weight:800;font-size:1.1rem}
 .oi-pie{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:.85rem;border-top:1px solid var(--line)}
 .oi-pie .lg-esc{width:28px;height:28px}
 .oi-pie span:nth-of-type(n){color:inherit}
@@ -1220,14 +1235,14 @@ function pintarLiga() {
   });
   bC.addEventListener("click", (e) => { e.stopPropagation(); ligaMenuAbierto = !ligaMenuAbierto; menu.hidden = !ligaMenuAbierto; bC.setAttribute("aria-expanded", String(ligaMenuAbierto)); });
   dd.append(bC, menu); sub.append(dd);
-  if (!segunda) [["jornadas", "📅 Jornadas"], ["goleadores", "⚽ Goleadores"]].forEach(([k, t]) => {       // la Segunda no tiene jornadas ni goleadores
+  if (!segunda) [["jornadas", "📅 Jornadas"], ["goleadores", "⚽ Goleadores"], ["copa", "🏆 Copa"]].forEach(([k, t]) => {       // la Segunda no tiene jornadas ni goleadores
     const b = el("button", null, t); b.type = "button"; b.setAttribute("aria-selected", String(ligaSub === k));
     b.addEventListener("click", () => { ligaSub = k; pintarLiga(); });
     sub.append(b);
   });
   cont.append(sub);
   if (segunda) { pintarSegundaTabla(cont); return; }
-  if (ligaSub === "clasificacion") pintarLigaTabla(cont); else if (ligaSub === "goleadores") pintarLigaGoleadores(cont); else pintarLigaJornadas(cont);
+  if (ligaSub === "clasificacion") pintarLigaTabla(cont); else if (ligaSub === "goleadores") pintarLigaGoleadores(cont); else if (ligaSub === "copa") pintarCopa(cont); else pintarLigaJornadas(cont);
 
   const det = el("details", "lg-cmds");
   det.append(el("summary", null, "Comandos de equipo (escríbelos en la sala)"));
@@ -1235,6 +1250,28 @@ function pintarLiga() {
   (ligaDb.equipos || []).forEach(e => { const f = el("div", "lg-cmd"); f.append(ligaEscudo(e.k), el("span", null, `${e.cmd} · ${e.n}`)); g.append(f); });
   det.append(g, el("p", "lg-nota", `Cada ${ligaDb.ptsPorGol || 100} puntos que sumen los jugadores de un equipo = 1 gol. En la tabla de goleadores, un jugador suma 1 gol por cada ${ligaDb.ptsPorGol || 100} pts que haga él solo en el mismo partido de jornada. Gana la jornada el equipo con más goles (3 pts; empate 1 pt). En la sala, !equipos muestra esta lista.`));
   cont.append(det);
+}
+// COPA DEL REY: el bot publica en liga.json → copa: { onces: { equipo: [{ nombre, pts }] }, rondas: [[{ a, b, pa, pb, g }]], campeon }
+// rondas[0] = octavos (8 cruces) … rondas[3] = final; g = clave del ganador. Lo que aún no está sorteado sale "Por sortear".
+function pintarCopa(cont) {
+  const copa = ligaDb.copa || {}, cuadro = el("div", "cp-cuadro");
+  [["Octavos", 8], ["Cuartos", 4], ["Semifinales", 2], ["Final", 1]].forEach(([nombre, n], r) => {
+    const col = el("div", "cp-col"), lista = el("div", "cp-cruces");
+    for (let i = 0; i < n; i++) {
+      const m = ((copa.rondas || [])[r] || [])[i] || {}, cruce = el("div", "cp-cruce");
+      [[m.a, m.pa], [m.b, m.pb]].forEach(([k, pts]) => {
+        const f = el("div", "cp-eq" + (!k ? " vacio" : m.g ? (m.g === k ? " pasa" : " fuera") : ""));
+        if (k) f.append(ligaEscudo(k), el("span", null, ligaEq(k).n), el("b", null, pts == null ? "" : String(Math.round(pts))));
+        else f.append(el("span", null, "Por sortear"));
+        cruce.append(f);
+      });
+      lista.append(cruce);
+    }
+    col.append(el("h4", null, nombre), lista); cuadro.append(col);
+  });
+  cont.append(cuadro);
+  if (copa.campeon) cont.append(el("p", "cp-campeon", `🏆 Campeón de Copa: ${ligaEq(copa.campeon).n}`));
+  cont.append(el("p", "lg-nota", "Juegan los 16 primeros al terminar la jornada 19, con su once ideal de ese momento. Pasa el equipo que más puntos acumule."));
 }
 // Cierra el desplegable al pulsar fuera o con Escape
 function cerrarMenuLiga() {
@@ -1550,8 +1587,9 @@ function mediasDeEquipo(k, segunda) {
   });
   return Object.fromEntries(Object.entries(suma).map(([c, t]) => [c, t.pts / t.n]));
 }
-function pintarOnceEquipo(k, segunda) {
-  const once = onceDeEquipo(k, segunda), medias = mediasDeEquipo(k, segunda);
+function pintarOnceEquipo(k, segunda, verCopa) {
+  const fijo = !segunda && ((ligaDb.copa || {}).onces || {})[k];       // once congelado para la Copa (lo publica el bot)
+  const once = verCopa && fijo ? fijo : onceDeEquipo(k, segunda), medias = mediasDeEquipo(k, segunda);
   const cont = el("div", "lgm-once"), campo = el("div", "oi-campo");
   // Capitán: mejor media (con el decimal que se ve); en empate, el que más puntos tiene
   const nota = x => { const m = medias[ligaNomClave(x.nombre)]; return m == null ? null : +m.toFixed(1); };
@@ -1564,8 +1602,8 @@ function pintarOnceEquipo(k, segunda) {
       j.append(camisetaSVG(k, dorsal, i === 10));
       if (x) {
         const m = medias[ligaNomClave(x.nombre)];
-        const nom = el("span", "oi-nom", x.nombre), med = el("span", "oi-med", "⚡" + (m == null ? "–" : m.toFixed(1)));
-        j.title = `${x.nombre} · ${Math.round(x.pts)} pts con este equipo`;
+        const nom = el("span", "oi-nom", x.nombre), med = verCopa ? el("span", "oi-med copa", `${Math.round(x.pts || 0)} pts`) : el("span", "oi-med", "⚡" + (m == null ? "–" : m.toFixed(1)));
+        j.title = `${x.nombre} · ${Math.round(x.pts || 0)} pts ${verCopa ? "en la Copa" : "con este equipo"}`;
         j.append(nom, med);
         if (x === capitan) {
           const c = el("span", "oi-cap", "C"); c.title = "Capitán"; c.setAttribute("aria-label", "Capitán"); j.append(c);
@@ -1579,6 +1617,12 @@ function pintarOnceEquipo(k, segunda) {
   });
   const pie = el("div", "oi-pie");
   pie.append(ligaEscudo(k), el("b", null, ligaEq(k).n), el("span", "oi-dt", ENTRENADORES[k] || "–"), el("b", null, "4-2-3-1"));
+  if (fijo) {
+    const b = el("button", "oi-copa", verCopa ? "↩ ONCE" : "🏆 COPA"); b.type = "button";
+    b.setAttribute("aria-pressed", String(!!verCopa));
+    b.addEventListener("click", () => cont.replaceChildren(...pintarOnceEquipo(k, segunda, !verCopa).childNodes));
+    campo.append(b);
+  }
   cont.append(campo, pie);
   return cont;
 }
