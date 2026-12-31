@@ -188,6 +188,19 @@ table.lg-t{min-width:640px;font-size:.9rem;border-collapse:collapse;width:100%}
 .sel-box .close-btn{top:10px;right:10px;z-index:3}
 .sel-head{padding:14px 50px;text-align:center;color:#fff;background:linear-gradient(135deg,#7a0612,#c60b1e)}
 .sel-head h3{margin:0;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:2rem;text-transform:uppercase;letter-spacing:1px}
+.sel-head h3{display:flex;align-items:center;justify-content:center;gap:10px}
+.sel-logo{display:inline-flex;align-items:center}
+.sel-head .sel-logo img{width:52px;height:52px;object-fit:contain}
+.lg-sub .lg-selbtn{display:inline-flex;align-items:center;gap:6px}
+.lg-selbtn .sel-logo img{width:24px;height:24px;object-fit:contain}
+.sel-nom{display:flex;align-items:center;justify-content:center;gap:4px;max-width:100%;min-width:0}
+.sel-nom>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sel-nom .lg-esc{flex:0 0 auto;width:22px;height:22px}
+@media (min-width:761px){.sel-titular .sel-nom .lg-esc{width:28px;height:28px}}
+.sel-banquillo .sl-fila .sel-nom{flex:1;justify-content:flex-start;gap:8px}
+.sel-banquillo .sl-fila .sel-nom>span:first-child{flex:0 1 auto}
+.sel-banquillo .sl-fila .sel-nom .lg-esc{flex:0 0 auto}
+@media (max-width:760px){.sel-nom{gap:2px}.sel-titular .sel-nom .lg-esc{width:15px;height:15px}.sel-titular .sel-nom .oi-nom{padding:1px 3px}}
 .sel-head small{color:#ffe38a;font-weight:700}
 #sel-cuerpo{overflow:auto;padding:12px}
 .sel-zona{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px;align-items:start}
@@ -901,7 +914,7 @@ td.name:hover .nm{text-decoration:underline}
 <div class="modal-overlay" id="modal-sel" onclick="cerrarSeleccion()">
   <div class="sel-box" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="sel-titulo">
     <button class="close-btn" onclick="cerrarSeleccion()" aria-label="Cerrar">✕</button>
-    <div class="sel-head"><h3 id="sel-titulo">🇪🇸 Selección Española</h3><small id="sel-sub"></small></div>
+    <div class="sel-head"><h3 id="sel-titulo"><span id="sel-escudo"></span>Selección Española</h3><small id="sel-sub"></small></div>
     <div id="sel-cuerpo"></div>
   </div>
 </div>
@@ -1284,7 +1297,8 @@ function pintarLiga() {
     b.addEventListener("click", () => { ligaSub = k; pintarLiga(); });
     sub.append(b);
   });
-  const bSel = el("button", "lg-selbtn", "🇪🇸 Selección"); bSel.type = "button"; bSel.setAttribute("aria-haspopup", "dialog");
+  const bSel = el("button", "lg-selbtn"); bSel.type = "button"; bSel.setAttribute("aria-haspopup", "dialog");
+  bSel.append(selLogo(), el("span", null, "Selección"));
   bSel.addEventListener("click", abrirSeleccion);
   sub.append(bSel);
   cont.append(sub);
@@ -1337,15 +1351,39 @@ function selConvocados() {
   const cap = top.reduce((m, x) => ((media(x) || 0) > (media(m) || 0) ? x : m), top[0]);
   return [cap, ...top.filter(x => x !== cap)].map((x, i) => ({ nombre: x.nombre, pts: x.pts, media: media(x), capitan: i === 0 }));
 }
+function selEquipos() {
+  const mejor = {};
+  Object.entries(equiposJugadores(false)).forEach(([eq, l]) => l.forEach(x => {
+    const c = ligaNomClave(x.nombre);
+    if (x.pts > 0 && (!mejor[c] || x.pts > mejor[c].pts)) mejor[c] = { eq, pts: x.pts };
+  }));
+  return nombre => (mejor[ligaNomClave(nombre)] || {}).eq;
+}
+function selNombre(nombre, clase, equipoDe) {
+  const f = el("span", "sel-nom"), k = equipoDe(nombre);
+  f.append(el("span", clase, nombre));
+  if (k) { const e = ligaEscudo(k); e.title = ligaEq(k).n; f.append(e); }
+  return f;
+}
+// escudos/SELE.png en el botón y en el título; mientras no esté subida se queda la bandera
+function selLogo() {
+  const caja = el("span", "sel-logo", "🇪🇸"), img = document.createElement("img"), exts = ["png", "PNG"];
+  let i = 0;
+  img.alt = "";
+  img.onload = () => caja.replaceChildren(img);
+  img.onerror = () => { if (++i < exts.length) img.src = "escudos/SELE." + exts[i]; };
+  img.src = "escudos/SELE." + exts[0];
+  return caja;
+}
 function selOnce(conv) {
-  const titulares = conv.slice(0, 11).sort((a, b) => b.pts - a.pts), campo = el("div", "oi-campo");
+  const titulares = conv.slice(0, 11).sort((a, b) => b.pts - a.pts), campo = el("div", "oi-campo"), equipoDe = selEquipos();
   [[[0, 9]], [[2, 11], [1, 10], [3, 7]], [[4, 8], [5, 6]], [[8, 3], [6, 4], [7, 5], [9, 2]], [[10, 1]]].forEach(linea => {
     const fila = el("div", "oi-fila");
     linea.forEach(([i, dorsal]) => {
       const x = titulares[i], j = el("div", "oi-j" + (x ? "" : " vacio"));
       j.append(camisetaSVG("espana", dorsal, i === 10));
       if (x) {
-        j.append(el("span", "oi-nom", x.nombre), el("span", "oi-med", "⚡" + (x.media == null ? "–" : x.media.toFixed(1))));
+        j.append(selNombre(x.nombre, "oi-nom", equipoDe), el("span", "oi-med", "⚡" + (x.media == null ? "–" : x.media.toFixed(1))));
         j.title = `${x.nombre} · ${Math.round(x.pts)} pts en La Liga`;
         if (x.capitan) { const c = el("span", "oi-cap", "C"); c.title = "Capitán"; c.setAttribute("aria-label", "Capitán"); j.append(c); j.title += " · Capitán"; }
         hacerClicableJugador(j, x.nombre);
@@ -1359,14 +1397,16 @@ function selOnce(conv) {
 function pintarVentanaSeleccion() {
   const cuerpo = $("sel-cuerpo"), conv = selConvocados(), s = ligaDb.seleccion, enJuego = ligaDb.fase === "seleccion" && s;
   cuerpo.textContent = "";
+  $("sel-escudo").replaceChildren(selLogo());
   $("sel-sub").textContent = enJuego ? `${s.nombre} · Convocatoria oficial` : "Convocatoria provisional · si La Liga acabase hoy";
   const zona = el("div", "sel-zona"), banquillo = el("div", "sel-banquillo"), titular = el("div", "sel-titular");
   titular.append(el("h4", null, "Once inicial"), selOnce(conv));
   banquillo.append(el("h4", null, "Suplentes"));
   if (conv.length <= 11) banquillo.append(el("p", "lg-nota", "Todavía no hay suplentes."));
+  const equipoDe = selEquipos();
   conv.slice(11).forEach((x, i) => {
     const f = el("div", "sl-fila");
-    f.append(el("b", null, String(i + 12)), el("span", null, x.nombre), el("small", null, "⚡" + (x.media == null ? "–" : x.media.toFixed(1))), el("em", null, `${Math.round(x.pts)} pts`));
+    f.append(el("b", null, String(i + 12)), selNombre(x.nombre, null, equipoDe), el("small", null, "⚡" + (x.media == null ? "–" : x.media.toFixed(1))), el("em", null, `${Math.round(x.pts)} pts`));
     hacerClicableJugador(f, x.nombre); banquillo.append(f);
   });
   zona.append(titular, banquillo);
