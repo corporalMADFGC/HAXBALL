@@ -1791,7 +1791,8 @@ function pintarOnceEquipo(k, segunda, verCopa) {
   const cont = el("div", "lgm-once"), campo = el("div", "oi-campo");
   // Capitán: mejor media (con el decimal que se ve); en empate, el que más puntos tiene
   const nota = x => { const m = medias[ligaNomClave(x.nombre)]; return m == null ? null : +m.toFixed(1); };
-  const capitan = once.filter(x => nota(x) != null).sort((a, b) => nota(b) - nota(a) || b.pts - a.pts)[0];
+  const capitan = verCopa && fijo ? once.find(x => x.capitan)       // en la Copa manda el capitán fijado al sortearse
+    : once.filter(x => nota(x) != null).sort((a, b) => nota(b) - nota(a) || b.pts - a.pts)[0];
   // 4-2-3-1. Cada hueco es [puesto en el ranking (0 = el que más puntos), dorsal]; en cada línea el mejor va al centro
   [[[0, 9]], [[2, 11], [1, 10], [3, 7]], [[4, 8], [5, 6]], [[8, 3], [6, 4], [7, 5], [9, 2]], [[10, 1]]].forEach(linea => {
     const fila = el("div", "oi-fila");
@@ -1805,7 +1806,7 @@ function pintarOnceEquipo(k, segunda, verCopa) {
         j.append(nom, med);
         if (x === capitan) {
           const c = el("span", "oi-cap", "C"); c.title = "Capitán"; c.setAttribute("aria-label", "Capitán"); j.append(c);
-          j.title += " · Capitán";
+          j.title += verCopa && fijo ? " · Capitán (x2 en la Copa)" : " · Capitán";
         }
         if (!segunda) hacerClicableJugador(j, x.nombre);
       } else j.append(el("span", "oi-nom", "Libre"));
